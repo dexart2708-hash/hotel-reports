@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Итоги по отелям</title>
+  <style>
+    :root {
+      --bg:#f1f5f9; --card:#fff; --text:#0f172a; --muted:#64748b; --border:#e2e8f0;
+      --green-bg:#dcfce7; --green-text:#166534; --yellow-bg:#fef9c3; --yellow-text:#854d0e;
+      --orange-bg:#ffedd5; --orange-text:#9a3412; --red-bg:#fee2e2; --red-text:#991b1b;
+      --blue:#2563eb;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;}
+    header{background:#0f172a;color:#fff;padding:16px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.15);}
+    header h1{margin:0;font-size:20px;font-weight:600;}
+    .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+    select,button{padding:8px 12px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:14px;cursor:pointer;}
+    button.primary{background:var(--blue);border-color:var(--blue);font-weight:600;}
+    button:hover{opacity:.9;}
+    .container{max-width:1600px;margin:0 auto;padding:20px 24px 60px;}
+    .meta-bar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--muted);margin-bottom:16px;font-size:13px;}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px;}
+    .kpi{background:var(--card);border-radius:10px;padding:16px;border:1px solid var(--border);box-shadow:0 1px 3px rgba(0,0,0,.04);}
+    .kpi .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;}
+    .kpi .value{font-size:22px;font-weight:700;}
+    .kpi .sub{font-size:12px;margin-top:4px;color:var(--muted);}
+    .table-wrap{background:var(--card);border-radius:10px;border:1px solid var(--border);overflow-x:auto;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+    table{width:100%;border-collapse:collapse;min-width:1200px;}
+    th,td{padding:9px 10px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;}
+    th{background:#f8fafc;font-size:11px;text-transform:uppercase;color:#475569;position:sticky;top:0;z-index:5;font-weight:700;}
+    th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:2;font-weight:600;}
+    th:first-child{background:#f8fafc;z-index:6;}
+    tbody tr:hover td{background:#f8fafc;}
+    tbody tr:hover td:first-child{background:#f8fafc;}
+    tr.total-row td{background:#fef08a !important;font-weight:700;border-top:2px solid #ca8a04;color:#422006;}
+    .badge{display:inline-block;padding:3px 8px;border-radius:999px;font-weight:700;font-size:12px;}
+    .badge-green{background:var(--green-bg);color:var(--green-text);}
+    .badge-yellow{background:var(--yellow-bg);color:var(--yellow-text);}
+    .badge-orange{background:var(--orange-bg);color:var(--orange-text);}
+    .badge-red{background:var(--red-bg);color:var(--red-text);}
+    .status-warn{color:#b45309;font-size:11px;display:block;white-space:normal;max-width:200px;margin-left:auto;}
+    .status-err{color:#b91c1c;}
+    .empty{padding:40px;text-align:center;color:var(--muted);}
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🏨 Итоги по отелям</h1>
+  <div class="controls">
+    <label for="monthSelect" style="color:#cbd5e1;font-size:13px;">Месяц:</label>
+    <select id="monthSelect"></select>
+    <button class="primary" onclick="loadSelectedMonth(true)">🔄 Обновить</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="meta-bar">
+    <div id="metaInfo">Загрузка...</div>
+    <div id="updatedInfo"></div>
+  </div>
+
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Объект</th><th>Дней в мес.</th><th>Номеров</th><th>НН доступных</th>
+          <th>Загрузка</th><th>НН проданы</th><th>Общий ADR</th><th>RevPar</th>
+          <th>Revenue</th><th>План (соглас.)</th><th>% плана</th>
+          <th>Revenue 2025</th><th>Прирост YoY</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  let currentData = null;
+
+  function prettyMonth(m) {
+    const [y, mo] = m.split('-');
+    return `${MONTH_NAMES[Number(mo)-1]} ${y}`;
+  }
+  function fmtNum(v){return Number(v||0).toLocaleString('ru-RU',{maximumFractionDigits:0});}
+  function fmtPct(v){return (Number(v||0)*100).toFixed(0)+'%';}
+  function pctBadgeClass(v){const p=v*100;if(p<65)return'badge-red';if(p<75)return'badge-orange';if(p<100)return'badge-yellow';return'badge-green';}
+
+  async function initMonths() {
+    try {
+      const resp = await fetch('./data/index.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!resp.ok) throw new Error('Нет файла data/index.json');
+      const months = await resp.json(); // массив вида ["2026-12", "2026-11"]
+      const select = document.getElementById('monthSelect');
+      select.innerHTML = '';
+      months.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = prettyMonth(m);
+        select.appendChild(opt);
+      });
+      if (months.length) {
+        loadSelectedMonth(false);
+      } else {
+        document.getElementById('metaInfo').textContent = 'В базе пока нет отчётов.';
+      }
+    } catch (e) {
+      document.getElementById('metaInfo').textContent = 'Ошибка загрузки списка месяцев: ' + e.message;
+    }
+  }
+
+  async function loadSelectedMonth(showLoader) {
+    const month = document.getElementById('monthSelect').value;
+    if (!month) return;
+    if (showLoader) document.getElementById('metaInfo').textContent = 'Обновление...';
+
+    try {
+      const resp = await fetch(`./data/${month}.json?t=` + Date.now(), { cache: 'no-store' });
+      if (!resp.ok) throw new Error('Нет данных за ' + month);
+      currentData = await resp.json();
+      render();
+    } catch (e) {
+      document.getElementById('metaInfo').textContent = 'Ошибка: ' + e.message;
+    }
+  }
+
+  function render() {
+    const d = currentData;
+    const t = d.total;
+
+    document.getElementById('metaInfo').innerHTML =
+      `Месяц: <b>${prettyMonth(d.month)}</b> • Дней в месяце: <b>${d.daysInMonth}</b>` +
+      (d.sheetName ? ` • Расчётный лист: <b>${d.sheetName}</b>` : '');
+    document.getElementById('updatedInfo').textContent = 'Синхронизировано: ' + (d.updatedAt || '—');
+
+    document.getElementById('kpiGrid').innerHTML = `
+      <div class="kpi"><div class="label">Общая выручка</div><div class="value">${fmtNum(t.revenue)} ₽</div><div class="sub">План: ${fmtNum(t.plan)} ₽</div></div>
+      <div class="kpi"><div class="label">Выполнение плана</div><div class="value"><span class="badge ${pctBadgeClass(t.pctPlan)}" style="font-size:18px;">${fmtPct(t.pctPlan)}</span></div><div class="sub">Отклонение: ${fmtNum(t.revenue-t.plan)} ₽</div></div>
+      <div class="kpi"><div class="label">Общий ADR</div><div class="value">${fmtNum(t.adr)} ₽</div><div class="sub">RevPAR: ${fmtNum(t.revpar)} ₽</div></div>
+      <div class="kpi"><div class="label">Загрузка средняя</div><div class="value">${fmtPct(t.occupancy)}</div><div class="sub">${fmtNum(t.soldNights)} / ${fmtNum(t.availableNights)} НН</div></div>
+      <div class="kpi"><div class="label">Прирост к 2025</div><div class="value">${t.yoy>=0?'+':''}${fmtPct(t.yoy)}</div><div class="sub">2025: ${fmtNum(t.rev2025)} ₽</div></div>
+      <div class="kpi"><div class="label">Номерной фонд</div><div class="value">${fmtNum(t.rooms)}</div><div class="sub">Объектов: ${d.hotels.length}</div></div>
+    `;
+
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+
+    d.hotels.forEach(h => {
+      const tr = document.createElement('tr');
+      const yoyStr = h.rev2025 ? ((h.yoy>=0?'+':'')+fmtPct(h.yoy)) : '—';
+      const statusHtml = h.status && h.status !== 'OK'
+        ? `<span class="status-warn ${h.ok?'':'status-err'}">${h.status}</span>` : '';
+
+      tr.innerHTML = `
+        <td>${h.name}${statusHtml}</td>
+        <td>${d.daysInMonth}</td>
+        <td>${fmtNum(h.rooms)}</td>
+        <td>${fmtNum(h.availableNights)}</td>
+        <td>${fmtPct(h.occupancy)}</td>
+        <td>${fmtNum(h.soldNights)}</td>
+        <td>${fmtNum(h.adr)}</td>
+        <td>${fmtNum(h.revpar)}</td>
+        <td><b>${fmtNum(h.revenue)}</b></td>
+        <td>${fmtNum(h.plan)}</td>
+        <td><span class="badge ${pctBadgeClass(h.pctPlan)}">${fmtPct(h.pctPlan)}</span></td>
+        <td>${fmtNum(h.rev2025)}</td>
+        <td style="color:${h.yoy>=0?'#166534':'#991b1b'};font-weight:600;">${yoyStr}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const trTotal = document.createElement('tr');
+    trTotal.className = 'total-row';
+    trTotal.innerHTML = `
+      <td>ИТОГО</td><td>${d.daysInMonth}</td><td>${fmtNum(t.rooms)}</td><td>${fmtNum(t.availableNights)}</td>
+      <td>${fmtPct(t.occupancy)}</td><td>${fmtNum(t.soldNights)}</td><td>${fmtNum(t.adr)}</td><td>${fmtNum(t.revpar)}</td>
+      <td>${fmtNum(t.revenue)}</td><td>${fmtNum(t.plan)}</td><td>${fmtPct(t.pctPlan)}</td>
+      <td>${fmtNum(t.rev2025)}</td><td>${t.yoy>=0?'+':''}${fmtPct(t.yoy)}</td>
+    `;
+    tbody.appendChild(trTotal);
+  }
+
+  document.getElementById('monthSelect').addEventListener('change', () => loadSelectedMonth(false));
+  initMonths();
+</script>
+</body>
+</html>
