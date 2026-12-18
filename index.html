@@ -88,7 +88,7 @@
     .kpi .value { font-size: 21px; font-weight: 700; color: var(--text-bright); font-variant-numeric: tabular-nums; }
     .kpi .sub { font-size: 12px; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
 
-    /* Панели графиков */
+    /* Панель heatmap */
     .panel {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
       padding: 14px 18px; margin-bottom: 16px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
@@ -96,10 +96,9 @@
     .panel-head {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
       font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.5px; margin-bottom: 10px;
+      letter-spacing: 0.5px; margin-bottom: 10px; flex-wrap: wrap;
     }
-    .chart-box { position: relative; height: 260px; }
-    .chart-empty { color: var(--muted); font-size: 13px; padding: 40px 0; text-align: center; }
+    .chart-empty { color: var(--muted); font-size: 13px; padding: 20px 0; text-align: center; }
 
     .heatmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 5px; }
     .heat-cell {
@@ -234,13 +233,6 @@
 
   <div class="panel">
     <div class="panel-head">
-      <span>Динамика месяца: факт / план / OTB / прогноз (накопительно)</span>
-    </div>
-    <div class="chart-box" id="chartBox"></div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-head">
       <span>Загрузка по дням месяца</span>
       <span class="heat-legend">
         <span><i class="heat-dot" style="background:#1e293b"></i>&lt;35%</span>
@@ -338,7 +330,6 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   /* ==================== КОНФИГУРАЦИЯ GITHUB ==================== */
   const GH_OWNER = 'dexart2708-hash';
@@ -352,7 +343,6 @@
   let currentData = null;
   const monthCache = {};
   let allMonthsList = [];
-  let cumChart = null;
 
   let settingsCfg = null;
   let settingsSha = null;
@@ -365,7 +355,6 @@
   }
   function fmtNum(v){return Number(v||0).toLocaleString('ru-RU',{maximumFractionDigits:0});}
   function fmtPct(v){return (Number(v||0)*100).toFixed(0)+'%';}
-  function fmtCompact(v){ return new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1}).format(Number(v||0)); }
   function pctBadgeClass(v){
     const p = Number(v||0)*100;
     if(p<65)return'badge-red';
@@ -506,129 +495,6 @@
       lines.push(`ИТОГОВЫЙ ПРОГНОЗ ВЫРУЧКИ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (план не задан)`);
     }
     return lines.join('\n');
-  }
-
-  /* ==================== ГРАФИК ==================== */
-  function renderChart(d) {
-    const box = document.getElementById('chartBox');
-    if (!d.daily || !d.daily.length) {
-      if (cumChart) { cumChart.destroy(); cumChart = null; }
-      box.innerHTML = '<div class="chart-empty">Дневная статистика появится после следующей синхронизации</div>';
-      return;
-    }
-    box.innerHTML = '<canvas id="cumChart"></canvas>';
-    const ctx = document.getElementById('cumChart').getContext('2d');
-    if (cumChart) cumChart.destroy();
-
-    const days = d.daily;
-    const N = days.length;
-    const labels = days.map(x => String(x.day));
-
-    const cumOTB = [];
-    const cumFact = [];
-    const cumPlan = [];
-    let otbS = 0, factS = 0;
-
-    days.forEach((x, i) => {
-      otbS += Number(x.revenue || 0);
-      cumOTB.push(otbS);
-      if (x.isPast) {
-        factS += Number(x.revenue || 0);
-        cumFact.push(factS);
-      } else {
-        cumFact.push(null);
-      }
-      cumPlan.push(d.total.plan ? d.total.plan * (i + 1) / N : null);
-    });
-
-    const fcArr = new Array(N).fill(null);
-    const forecastTotal = Number(d.total.forecastRevenue || d.total.revenue || 0);
-    let startIdx = d.factDay > 0 ? d.factDay - 1 : 0;
-    if (startIdx < 0) startIdx = 0;
-    if (startIdx >= N) startIdx = N - 1;
-    const startVal = d.factDay > 0 ? cumOTB[startIdx] : (cumOTB[0] || 0);
-    for (let i = startIdx; i < N; i++) {
-      if (i === startIdx) fcArr[i] = startVal;
-      else if (i === N - 1) fcArr[i] = forecastTotal;
-      else {
-        const ratio = (i - startIdx) / Math.max(1, (N - 1 - startIdx));
-        fcArr[i] = startVal + (forecastTotal - startVal) * ratio;
-      }
-    }
-
-    const datasets = [];
-    if (d.total.plan) {
-      datasets.push({
-        label: 'План (накопл.)',
-        data: cumPlan,
-        borderColor: '#94a3b8',
-        backgroundColor: 'transparent',
-        borderDash: [6, 5],
-        borderWidth: 1.6,
-        pointRadius: 0,
-        tension: 0.15
-      });
-    }
-    datasets.push({
-      label: 'OTB (факт + брони)',
-      data: cumOTB,
-      borderColor: '#38bdf8',
-      backgroundColor: 'rgba(56,189,248,0.08)',
-      borderWidth: 2.2,
-      pointRadius: 0,
-      fill: true,
-      tension: 0.15
-    });
-    datasets.push({
-      label: 'Факт',
-      data: cumFact,
-      borderColor: '#4ade80',
-      backgroundColor: 'transparent',
-      borderWidth: 2.4,
-      pointRadius: 0,
-      tension: 0.15
-    });
-    datasets.push({
-      label: 'Прогноз',
-      data: fcArr,
-      borderColor: '#facc15',
-      backgroundColor: 'transparent',
-      borderDash: [5, 4],
-      borderWidth: 2.2,
-      pointRadius: 0,
-      tension: 0
-    });
-
-    cumChart = new Chart(ctx, {
-      type: 'line',
-      data: { labels, datasets },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: {
-          legend: { labels: { color: '#cbd5e1', boxWidth: 14, font: { size: 11 } } },
-          tooltip: {
-            callbacks: {
-              title: (items) => 'День ' + items[0].label,
-              label: (ctx) => ctx.parsed.y === null || ctx.parsed.y === undefined
-                ? ''
-                : `${ctx.dataset.label}: ${fmtNum(ctx.parsed.y)} ₽`
-            }
-          }
-        },
-        scales: {
-          x: {
-            ticks: { color: '#8b95a5', maxRotation: 0, autoSkip: true },
-            grid: { color: 'rgba(148,163,184,0.08)' }
-          },
-          y: {
-            ticks: { color: '#8b95a5', callback: v => fmtCompact(v) },
-            grid: { color: 'rgba(148,163,184,0.08)' }
-          }
-        }
-      }
-    });
   }
 
   /* ==================== HEATMAP ==================== */
@@ -777,7 +643,6 @@
     `;
     document.getElementById('tableBody').innerHTML = rowsHtml + totalRowHtml;
 
-    renderChart(d);
     renderHeatmap(d);
   }
 
