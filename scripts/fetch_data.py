@@ -13,6 +13,7 @@ CONFIG_FILE = "hotels.json"
 DEFAULT_FORECAST_FACTOR = 0.925
 DEFAULT_LAST_MINUTE_ADR_FACTOR = 0.8
 DEFAULT_MIN_PRICE = 0.0
+DEFAULT_PRE_MONTH_FILL_RATE = 0.5   # сколько свободного остатка дозагружаем, если месяц ещё не начался
 PICKUP_LOOKBACK_DAYS = 7
 PICKUP_WEIGHT = 0.6
 
@@ -175,6 +176,7 @@ def build_by_month():
         root_ff = cfg.get("forecastFactor")
         root_lm = cfg.get("lastMinuteAdrFactor")
         root_mp = cfg.get("minPrice", cfg.get("minAdr"))
+        root_pf = cfg.get("preMonthFillRate")
 
         base_by_name = {}
         for base in base_hotels:
@@ -191,9 +193,9 @@ def build_by_month():
             month_ff = month_map.get("_forecastFactor")
             month_lm = month_map.get("_lastMinuteAdrFactor")
             month_mp = month_map.get("_minPrice", month_map.get("_minAdr"))
+            month_pf = month_map.get("_preMonthFillRate")
             hotels_list = []
 
-            # 1) Обычные отели из базового списка
             for name, base in base_by_name.items():
                 month_data = month_map.get(name, {})
                 if not isinstance(month_data, dict):
@@ -241,6 +243,15 @@ def build_by_month():
                         root_mp,
                     ],
                 )
+                pf = resolve_param(
+                    DEFAULT_PRE_MONTH_FILL_RATE,
+                    [
+                        month_data.get("preMonthFillRate"),
+                        base.get("preMonthFillRate"),
+                        month_pf,
+                        root_pf,
+                    ],
+                )
 
                 hotels_list.append({
                     "name": name,
@@ -252,9 +263,9 @@ def build_by_month():
                     "forecastFactor": ff,
                     "lastMinuteAdrFactor": lm,
                     "minPrice": mp,
+                    "preMonthFillRate": pf,
                 })
 
-            # 2) Дополнительные отели, заданные только для этого месяца
             for name, month_data in month_map.items():
                 if name.startswith("_") or name in base_by_name:
                     continue
@@ -286,6 +297,10 @@ def build_by_month():
                         root_mp,
                     ],
                 )
+                pf = resolve_param(
+                    DEFAULT_PRE_MONTH_FILL_RATE,
+                    [month_data.get("preMonthFillRate"), month_pf, root_pf],
+                )
 
                 hotels_list.append({
                     "name": name,
@@ -297,6 +312,7 @@ def build_by_month():
                     "forecastFactor": ff,
                     "lastMinuteAdrFactor": lm,
                     "minPrice": mp,
+                    "preMonthFillRate": pf,
                 })
 
             by_month[month] = hotels_list
@@ -321,6 +337,7 @@ def build_by_month():
             "forecastFactor": resolve_param(DEFAULT_FORECAST_FACTOR, [item.get("forecastFactor")]),
             "lastMinuteAdrFactor": resolve_param(DEFAULT_LAST_MINUTE_ADR_FACTOR, [item.get("lastMinuteAdrFactor")]),
             "minPrice": resolve_param(DEFAULT_MIN_PRICE, [item.get("minPrice"), item.get("minAdr")]),
+            "preMonthFillRate": resolve_param(DEFAULT_PRE_MONTH_FILL_RATE, [item.get("preMonthFillRate")]),
         })
     return by_month
 
@@ -420,6 +437,7 @@ def sync_all():
             forecast_factor = h.get("forecastFactor", DEFAULT_FORECAST_FACTOR)
             lm_adr_factor = h.get("lastMinuteAdrFactor", DEFAULT_LAST_MINUTE_ADR_FACTOR)
             min_price = h.get("minPrice", DEFAULT_MIN_PRICE)
+            pre_month_fill = h.get("preMonthFillRate", DEFAULT_PRE_MONTH_FILL_RATE)
 
             if not api_key:
                 fact_rev = fact_nights = future_rev = future_nights = 0.0
@@ -470,15 +488,19 @@ def sync_all():
             reference_adr = future_adr if future_adr > 0 else adr
             future_free = max(0.0, future_capacity - future_nights)
 
+            # 1. PACE (если месяц уже начался)
             if past_capacity > 0:
                 pace_occ = fact_nights / past_capacity
+                pace_occ = min(1.0, max(0.0, pace_occ))
+                base_expected_future = future_capacity * pace_occ
+                pace_extra_nights = max(0.0, min(future_free, base_expected_future - future_nights))
             else:
-                pace_occ = occupancy
-            pace_occ = min(1.0, max(0.0, pace_occ))
+                # Месяц ещё не начался: pace отсутствует,
+                # закладываем fill-rate на свободный остаток
+                pace_occ = 0.0
+                pace_extra_nights = max(0.0, min(future_free, future_free * pre_month_fill))
 
-            base_expected_future = future_capacity * pace_occ
-            pace_extra_nights = max(0.0, min(future_free, base_expected_future - future_nights))
-
+            # 2. PICKUP из истории
             hist_hotel = month_history.get(name, {})
             pickup_nights_per_day, pickup_rev_per_day, pickup_adr, history_days = \
                 calc_pickup_from_history(hist_hotel, now_date, otb_nights, otb_revenue)
@@ -488,6 +510,7 @@ def sync_all():
             else:
                 pickup_extra_nights = 0.0
 
+            # 3. Комбинированная дозагрузка
             if rem_days == 0:
                 base_extra_nights = 0.0
             elif history_days > 0:
@@ -500,6 +523,7 @@ def sync_all():
 
             extra_nights = max(0.0, min(future_free, base_extra_nights * forecast_factor))
 
+            # 4. Цена дозагрузки
             if pickup_adr > 0 and history_days > 0:
                 lm_adr = pickup_adr
                 if min_price > 0:
@@ -556,6 +580,7 @@ def sync_all():
                 "otbPctPlan": otb_pct_plan,
                 "paceOccupancy": pace_occ,
                 "paceExtraNights": pace_extra_nights,
+                "preMonthFillRate": pre_month_fill,
                 "pickupNightsPerDay": pickup_nights_per_day,
                 "pickupRevPerDay": pickup_rev_per_day,
                 "pickupAdr": pickup_adr,
