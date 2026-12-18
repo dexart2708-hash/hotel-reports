@@ -64,10 +64,10 @@
   },
   "Номера на Площади Восстания": {
     "2026-12-18": {
-      "otbNights": 360.0,
-      "otbRevenue": 736734.26,
-      "futureNights": 109.0,
-      "futureRevenue": 279997.45,
+      "otbNights": 358.0,
+      "otbRevenue": 729976.26,
+      "futureNights": 108.0,
+      "futureRevenue": 276618.45,
       "factDay": 18
     }
   },
@@ -91,8 +91,8 @@
   },
   "Номера на Сенной": {
     "2026-12-18": {
-      "otbNights": 532.0,
-      "otbRevenue": 1209893.139999999,
+      "otbNights": 530.0,
+      "otbRevenue": 1204998.229999999,
       "futureNights": 147.0,
       "futureRevenue": 427651.99999999994,
       "factDay": 18
@@ -172,10 +172,10 @@
   },
   "Номера в Стрельне": {
     "2026-12-18": {
-      "otbNights": 342.0,
-      "otbRevenue": 659841.9400000002,
-      "futureNights": 50.0,
-      "futureRevenue": 114133.03000000001,
+      "otbNights": 343.0,
+      "otbRevenue": 661321.9400000002,
+      "futureNights": 51.0,
+      "futureRevenue": 115613.03000000001,
       "factDay": 18
     }
   },
@@ -199,8 +199,8 @@
   },
   "Номера у Невы": {
     "2026-12-18": {
-      "otbNights": 2034.0,
-      "otbRevenue": 3102028.4899999998,
+      "otbNights": 2035.0,
+      "otbRevenue": 3103442.4899999998,
       "futureNights": 449.0,
       "futureRevenue": 789176.8300000001,
       "factDay": 18
