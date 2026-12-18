@@ -13,7 +13,7 @@ CONFIG_FILE = "hotels.json"
 DEFAULT_FORECAST_FACTOR = 0.925
 DEFAULT_LAST_MINUTE_ADR_FACTOR = 0.8
 DEFAULT_MIN_PRICE = 0.0
-DEFAULT_PRE_MONTH_FILL_RATE = 0.5   # сколько свободного остатка дозагружаем, если месяц ещё не начался
+DEFAULT_PRE_MONTH_FILL_RATE = 0.5
 PICKUP_LOOKBACK_DAYS = 7
 PICKUP_WEIGHT = 0.6
 
@@ -54,6 +54,12 @@ def get_period_for_month(month_str):
 
 
 def fetch_travelline_data(api_key, start_date, end_date, date_kind=1):
+    """
+    Возвращает:
+    fact_rev, fact_nights, future_rev, future_nights,
+    unknown_rev, unknown_nights, daily_map, status
+    daily_map: { "YYYYMMDD": [revenue, nights] }
+    """
     url = f"{BASE_URL}/analytics/services"
     headers = {
         "X-API-KEY": api_key,
@@ -71,7 +77,7 @@ def fetch_travelline_data(api_key, start_date, end_date, date_kind=1):
     try:
         resp = requests.get(url, headers=headers, params=params, timeout=60)
         if resp.status_code >= 400:
-            return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, f"API {resp.status_code}: {resp.text[:200]}"
+            return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, {}, f"API {resp.status_code}: {resp.text[:200]}"
 
         payload = resp.json()
         services = []
@@ -87,7 +93,7 @@ def fetch_travelline_data(api_key, start_date, end_date, date_kind=1):
             services = payload
 
         if not isinstance(services, list):
-            return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Неожиданный формат списка services"
+            return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, {}, "Неожиданный формат списка services"
 
         fact_rev = 0.0
         fact_nights = 0.0
@@ -95,6 +101,7 @@ def fetch_travelline_data(api_key, start_date, end_date, date_kind=1):
         future_nights = 0.0
         unknown_rev = 0.0
         unknown_nights = 0.0
+        daily_map = {}
 
         for s in services:
             if not isinstance(s, dict):
@@ -115,6 +122,11 @@ def fetch_travelline_data(api_key, start_date, end_date, date_kind=1):
                 else:
                     future_rev += amt
                     future_nights += qty
+
+                if s_date not in daily_map:
+                    daily_map[s_date] = [0.0, 0.0]
+                daily_map[s_date][0] += amt
+                daily_map[s_date][1] += qty
             else:
                 unknown_rev += amt
                 unknown_nights += qty
@@ -123,10 +135,11 @@ def fetch_travelline_data(api_key, start_date, end_date, date_kind=1):
             fact_rev, fact_nights,
             future_rev, future_nights,
             unknown_rev, unknown_nights,
+            daily_map,
             "OK"
         )
     except Exception as e:
-        return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, f"Ошибка запроса: {e}"
+        return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, {}, f"Ошибка запроса: {e}"
 
 
 def get_api_keys():
@@ -216,41 +229,19 @@ def build_by_month():
 
                 ff = resolve_param(
                     DEFAULT_FORECAST_FACTOR,
-                    [
-                        month_data.get("forecastFactor"),
-                        base.get("forecastFactor"),
-                        month_ff,
-                        root_ff,
-                    ],
+                    [month_data.get("forecastFactor"), base.get("forecastFactor"), month_ff, root_ff],
                 )
                 lm = resolve_param(
                     DEFAULT_LAST_MINUTE_ADR_FACTOR,
-                    [
-                        month_data.get("lastMinuteAdrFactor"),
-                        base.get("lastMinuteAdrFactor"),
-                        month_lm,
-                        root_lm,
-                    ],
+                    [month_data.get("lastMinuteAdrFactor"), base.get("lastMinuteAdrFactor"), month_lm, root_lm],
                 )
                 mp = resolve_param(
                     DEFAULT_MIN_PRICE,
-                    [
-                        month_data.get("minPrice"),
-                        month_data.get("minAdr"),
-                        base.get("minPrice"),
-                        base.get("minAdr"),
-                        month_mp,
-                        root_mp,
-                    ],
+                    [month_data.get("minPrice"), month_data.get("minAdr"), base.get("minPrice"), base.get("minAdr"), month_mp, root_mp],
                 )
                 pf = resolve_param(
                     DEFAULT_PRE_MONTH_FILL_RATE,
-                    [
-                        month_data.get("preMonthFillRate"),
-                        base.get("preMonthFillRate"),
-                        month_pf,
-                        root_pf,
-                    ],
+                    [month_data.get("preMonthFillRate"), base.get("preMonthFillRate"), month_pf, root_pf],
                 )
 
                 hotels_list.append({
@@ -280,27 +271,10 @@ def build_by_month():
                 api_key = str(month_data.get("api_key") or api_keys.get(name, "")).strip()
                 date_kind = int(month_data.get("dateKind", 1))
 
-                ff = resolve_param(
-                    DEFAULT_FORECAST_FACTOR,
-                    [month_data.get("forecastFactor"), month_ff, root_ff],
-                )
-                lm = resolve_param(
-                    DEFAULT_LAST_MINUTE_ADR_FACTOR,
-                    [month_data.get("lastMinuteAdrFactor"), month_lm, root_lm],
-                )
-                mp = resolve_param(
-                    DEFAULT_MIN_PRICE,
-                    [
-                        month_data.get("minPrice"),
-                        month_data.get("minAdr"),
-                        month_mp,
-                        root_mp,
-                    ],
-                )
-                pf = resolve_param(
-                    DEFAULT_PRE_MONTH_FILL_RATE,
-                    [month_data.get("preMonthFillRate"), month_pf, root_pf],
-                )
+                ff = resolve_param(DEFAULT_FORECAST_FACTOR, [month_data.get("forecastFactor"), month_ff, root_ff])
+                lm = resolve_param(DEFAULT_LAST_MINUTE_ADR_FACTOR, [month_data.get("lastMinuteAdrFactor"), month_lm, root_lm])
+                mp = resolve_param(DEFAULT_MIN_PRICE, [month_data.get("minPrice"), month_data.get("minAdr"), month_mp, root_mp])
+                pf = resolve_param(DEFAULT_PRE_MONTH_FILL_RATE, [month_data.get("preMonthFillRate"), month_pf, root_pf])
 
                 hotels_list.append({
                     "name": name,
@@ -426,6 +400,7 @@ def sync_all():
         month_history = load_history_file(history_path)
 
         hotels_out = []
+        month_daily = {}  # "YYYYMMDD" -> [rev, nights]
 
         for idx, h in enumerate(items, start=1):
             name = h["name"]
@@ -442,6 +417,7 @@ def sync_all():
             if not api_key:
                 fact_rev = fact_nights = future_rev = future_nights = 0.0
                 unknown_rev = unknown_nights = 0.0
+                daily_map = {}
                 status = "Нет API-ключа"
                 ok = False
             else:
@@ -449,9 +425,18 @@ def sync_all():
                     fact_rev, fact_nights,
                     future_rev, future_nights,
                     unknown_rev, unknown_nights,
+                    daily_map,
                     status
                 ) = fetch_travelline_data(api_key, start_date, end_date, date_kind=date_kind)
                 ok = status == "OK"
+
+            # Накапливаем дневную статистику по сети
+            if isinstance(daily_map, dict):
+                for dstr, vals in daily_map.items():
+                    if dstr not in month_daily:
+                        month_daily[dstr] = [0.0, 0.0]
+                    month_daily[dstr][0] += vals[0]
+                    month_daily[dstr][1] += vals[1]
 
             if unknown_nights > 0 or unknown_rev > 0:
                 if fact_day == 0:
@@ -488,19 +473,15 @@ def sync_all():
             reference_adr = future_adr if future_adr > 0 else adr
             future_free = max(0.0, future_capacity - future_nights)
 
-            # 1. PACE (если месяц уже начался)
             if past_capacity > 0:
                 pace_occ = fact_nights / past_capacity
                 pace_occ = min(1.0, max(0.0, pace_occ))
                 base_expected_future = future_capacity * pace_occ
                 pace_extra_nights = max(0.0, min(future_free, base_expected_future - future_nights))
             else:
-                # Месяц ещё не начался: pace отсутствует,
-                # закладываем fill-rate на свободный остаток
                 pace_occ = 0.0
                 pace_extra_nights = max(0.0, min(future_free, future_free * pre_month_fill))
 
-            # 2. PICKUP из истории
             hist_hotel = month_history.get(name, {})
             pickup_nights_per_day, pickup_rev_per_day, pickup_adr, history_days = \
                 calc_pickup_from_history(hist_hotel, now_date, otb_nights, otb_revenue)
@@ -510,7 +491,6 @@ def sync_all():
             else:
                 pickup_extra_nights = 0.0
 
-            # 3. Комбинированная дозагрузка
             if rem_days == 0:
                 base_extra_nights = 0.0
             elif history_days > 0:
@@ -523,7 +503,6 @@ def sync_all():
 
             extra_nights = max(0.0, min(future_free, base_extra_nights * forecast_factor))
 
-            # 4. Цена дозагрузки
             if pickup_adr > 0 and history_days > 0:
                 lm_adr = pickup_adr
                 if min_price > 0:
@@ -628,6 +607,19 @@ def sync_all():
             if total["availableNights"] else 0.0
         )
 
+        # Дневная серия месяца (1..days_in_month)
+        daily_list = []
+        prefix = f"{y:04d}{m:02d}"
+        for day in range(1, days_in_month + 1):
+            dstr = f"{prefix}{day:02d}"
+            rev, nights = month_daily.get(dstr, [0.0, 0.0])
+            daily_list.append({
+                "day": day,
+                "revenue": rev,
+                "nights": nights,
+                "isPast": day <= fact_day,
+            })
+
         report = {
             "month": month,
             "sheetName": sheet_name,
@@ -636,6 +628,7 @@ def sync_all():
             "remDays": rem_days,
             "hotels": hotels_out,
             "total": total,
+            "daily": daily_list,
             "updatedAt": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         }
 
@@ -646,7 +639,6 @@ def sync_all():
         print(
             f"✅ {month} ({start_date}..{end_date}): "
             f"отелей {len(hotels_out)}, факт {total['revenue']:.0f} ({total['pctPlan']*100:.0f}%), "
-            f"OTB {total['otbRevenue']:.0f} ({total['otbPctPlan']*100:.0f}%), "
             f"прогноз {total['forecastRevenue']:.0f} ({total['forecastPctPlan']*100:.0f}%)"
         )
 
