@@ -2,9 +2,9 @@ name: Sync TravelLine reports
 
 on:
   schedule:
-    # Каждый день в 06:00 UTC (09:00 МСК)
+    # Каждый день в 06:00 UTC = 09:00 по Москве
     - cron: '0 6 * * *'
-  workflow_dispatch: # кнопка ручного запуска
+  workflow_dispatch: # Оставляем кнопку для ручного запуска
 
 permissions:
   contents: write
