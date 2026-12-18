@@ -9,8 +9,8 @@ BASE_URL = "https://partner.tlintegration.com/api/webpms/v1"
 DATA_DIR = "data"
 CONFIG_FILE = "hotels.json"
 
-# 0.925 = середина между консервативным (0.85) и базовым (1.0) темпом
-DEFAULT_FORECAST_FACTOR = 0.925
+DEFAULT_FORECAST_FACTOR = 1.0           # множитель по ночам дозагрузки
+DEFAULT_LAST_MINUTE_ADR_FACTOR = 0.5    # -50% на свободные ночи день-в-день
 
 
 def parse_num(val):
@@ -151,11 +151,11 @@ def get_api_keys():
     return keys
 
 
-def resolve_factor(root_val, month_val, hotel_val):
-    for v in (hotel_val, month_val, root_val):
+def resolve_param(default, candidates):
+    for v in candidates:
         if v is not None and v != "":
             return parse_num(v)
-    return DEFAULT_FORECAST_FACTOR
+    return default
 
 
 def build_by_month():
@@ -167,11 +167,13 @@ def build_by_month():
 
         base_hotels = cfg.get("hotels", [])
         months_cfg = cfg.get("months", {})
-        root_factor = cfg.get("forecastFactor")
+        root_ff = cfg.get("forecastFactor")
+        root_lm = cfg.get("lastMinuteAdrFactor")
         by_month = {}
 
         for month, month_map in months_cfg.items():
-            month_factor = month_map.get("_forecastFactor") if isinstance(month_map, dict) else None
+            month_ff = month_map.get("_forecastFactor") if isinstance(month_map, dict) else None
+            month_lm = month_map.get("_lastMinuteAdrFactor") if isinstance(month_map, dict) else None
             hotels_list = []
 
             for base in base_hotels:
@@ -189,10 +191,24 @@ def build_by_month():
                     or api_keys.get(name, "")
                 ).strip()
                 date_kind = int(month_data.get("dateKind", base.get("dateKind", 1)))
-                factor = resolve_factor(
-                    root_factor,
-                    month_factor,
-                    month_data.get("forecastFactor", base.get("forecastFactor")),
+
+                ff = resolve_param(
+                    DEFAULT_FORECAST_FACTOR,
+                    [
+                        month_data.get("forecastFactor"),
+                        base.get("forecastFactor"),
+                        month_ff,
+                        root_ff,
+                    ],
+                )
+                lm = resolve_param(
+                    DEFAULT_LAST_MINUTE_ADR_FACTOR,
+                    [
+                        month_data.get("lastMinuteAdrFactor"),
+                        base.get("lastMinuteAdrFactor"),
+                        month_lm,
+                        root_lm,
+                    ],
                 )
 
                 hotels_list.append({
@@ -202,7 +218,8 @@ def build_by_month():
                     "rev2025": rev2025,
                     "api_key": api_key,
                     "dateKind": date_kind,
-                    "forecastFactor": factor,
+                    "forecastFactor": ff,
+                    "lastMinuteAdrFactor": lm,
                 })
             by_month[month] = hotels_list
         return by_month
@@ -223,7 +240,8 @@ def build_by_month():
             "rev2025": parse_num(item.get("rev2025")),
             "api_key": str(item.get("api_key") or os.environ.get("TL_API_KEY") or "").strip(),
             "dateKind": int(item.get("dateKind", 1)),
-            "forecastFactor": resolve_factor(None, None, item.get("forecastFactor")),
+            "forecastFactor": resolve_param(DEFAULT_FORECAST_FACTOR, [item.get("forecastFactor")]),
+            "lastMinuteAdrFactor": resolve_param(DEFAULT_LAST_MINUTE_ADR_FACTOR, [item.get("lastMinuteAdrFactor")]),
         })
     return by_month
 
@@ -254,7 +272,8 @@ def sync_all():
             rev2025 = h["rev2025"]
             api_key = h["api_key"]
             date_kind = h["dateKind"]
-            factor = h.get("forecastFactor", DEFAULT_FORECAST_FACTOR)
+            forecast_factor = h.get("forecastFactor", DEFAULT_FORECAST_FACTOR)
+            lm_adr_factor = h.get("lastMinuteAdrFactor", DEFAULT_LAST_MINUTE_ADR_FACTOR)
 
             if not api_key:
                 fact_rev = fact_nights = future_rev = future_nights = 0.0
@@ -297,28 +316,33 @@ def sync_all():
             pct_plan = revenue / plan if plan else 0.0
             yoy = (revenue / rev2025 - 1) if rev2025 else 0.0
 
-            # OTB — уже в брони (факт + будущие брони)
+            # OTB — факт + уже в брони
             otb_revenue = revenue
             otb_nights = sold_nights
             otb_pct_plan = otb_revenue / plan if plan else 0.0
 
             # ADR уже забронированных будущих ночей
             future_adr = (future_rev / future_nights) if future_nights > 0 else adr
+            # Цена дозагрузки свободных номеров с учётом скидки (например, -50%)
+            last_minute_adr = future_adr * lm_adr_factor if future_adr > 0 else adr * lm_adr_factor
+
             future_free = max(0.0, future_capacity - future_nights)
 
-            # Темп загрузки за прошедшие дни месяца
+            # Исторический темп загрузки за прошедшие дни месяца
             if past_capacity > 0:
                 pace_occ = fact_nights / past_capacity
             else:
                 pace_occ = occupancy
             pace_occ = min(1.0, max(0.0, pace_occ))
 
-            # Базовая дозагрузка (при 1.0) и с учётом коэффициента (0.925)
+            # Сколько ночей нужно добрать, чтобы удержать текущий темп загрузки
             base_expected_future_nights = future_capacity * pace_occ
             base_extra_nights = max(0.0, min(future_free, base_expected_future_nights - future_nights))
 
-            extra_nights = max(0.0, min(future_free, base_extra_nights * factor))
-            extra_revenue = extra_nights * future_adr
+            # Дозагрузка с учётом множителя по ночам
+            extra_nights = max(0.0, min(future_free, base_extra_nights * forecast_factor))
+            # Выручка от дозагрузки — уже по сниженной цене
+            extra_revenue = extra_nights * last_minute_adr
 
             forecast_revenue = otb_revenue + extra_revenue
             forecast_pct_plan = forecast_revenue / plan if plan else 0.0
@@ -347,10 +371,13 @@ def sync_all():
                 "otbRevenue": otb_revenue,
                 "otbNights": otb_nights,
                 "otbPctPlan": otb_pct_plan,
+                "paceOccupancy": pace_occ,
                 "baseExtraNights": base_extra_nights,
                 "extraNights": extra_nights,
                 "extraRevenue": extra_revenue,
-                "forecastFactor": factor,
+                "forecastFactor": forecast_factor,
+                "lastMinuteAdrFactor": lm_adr_factor,
+                "lastMinuteAdr": last_minute_adr,
                 "forecastRevenue": forecast_revenue,
                 "forecastPctPlan": forecast_pct_plan,
                 "forecastOccupancy": forecast_occupancy,
