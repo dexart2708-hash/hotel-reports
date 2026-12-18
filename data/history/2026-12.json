@@ -100,10 +100,10 @@
   },
   "Номера на Балтийской": {
     "2026-12-18": {
-      "otbNights": 1450.0,
-      "otbRevenue": 2215592.670000001,
-      "futureNights": 512.0,
-      "futureRevenue": 800493.9900000002,
+      "otbNights": 1455.0,
+      "otbRevenue": 2221863.0700000003,
+      "futureNights": 517.0,
+      "futureRevenue": 806764.3900000001,
       "factDay": 18
     }
   },
@@ -118,10 +118,10 @@
   },
   "Трауберг": {
     "2026-12-18": {
-      "otbNights": 541.0,
-      "otbRevenue": 1790742.0600000003,
-      "futureNights": 158.0,
-      "futureRevenue": 657937.7300000002,
+      "otbNights": 542.0,
+      "otbRevenue": 1793594.3600000003,
+      "futureNights": 159.0,
+      "futureRevenue": 660790.0300000003,
       "factDay": 18
     }
   },

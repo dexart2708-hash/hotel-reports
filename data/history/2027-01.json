@@ -28,10 +28,10 @@
   },
   "Номера на Гончарной": {
     "2026-12-18": {
-      "otbNights": 299.0,
-      "otbRevenue": 1336635.249999999,
-      "futureNights": 299.0,
-      "futureRevenue": 1336635.249999999,
+      "otbNights": 300.0,
+      "otbRevenue": 1342733.2499999993,
+      "futureNights": 300.0,
+      "futureRevenue": 1342733.2499999993,
       "factDay": 0
     }
   },
@@ -262,10 +262,10 @@
   },
   "Номера у Никольских рядов": {
     "2026-12-18": {
-      "otbNights": 273.0,
-      "otbRevenue": 908328.54,
-      "futureNights": 273.0,
-      "futureRevenue": 908328.54,
+      "otbNights": 274.0,
+      "otbRevenue": 912847.54,
+      "futureNights": 274.0,
+      "futureRevenue": 912847.54,
       "factDay": 0
     }
   },
