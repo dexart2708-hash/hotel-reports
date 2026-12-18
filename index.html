@@ -285,7 +285,20 @@
         opt.textContent = prettyMonth(m);
         select.appendChild(opt);
       });
+
       if (months.length) {
+        // Определяем текущий месяц по календарю браузера (YYYY-MM)
+        const now = new Date();
+        const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+        if (months.includes(curMonth)) {
+          select.value = curMonth;
+        } else {
+          // Если за текущий месяц данных ещё нет — берём ближайший прошедший, иначе самый свежий
+          const pastOrEqual = months.filter(m => m <= curMonth).sort().reverse();
+          select.value = pastOrEqual.length ? pastOrEqual[0] : months[0];
+        }
+
         loadSelectedMonth(false);
       } else {
         document.getElementById('metaInfo').textContent = 'В базе пока нет отчётов.';
