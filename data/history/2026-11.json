@@ -38,7 +38,7 @@
   "Апартаменты Брискорн": {
     "2026-12-18": {
       "otbNights": 200.0,
-      "otbRevenue": 581515.98,
+      "otbRevenue": 581515.9800000001,
       "futureNights": 0.0,
       "futureRevenue": 0.0,
       "factDay": 30
@@ -101,7 +101,7 @@
   "Номера на Балтийской": {
     "2026-12-18": {
       "otbNights": 1490.0,
-      "otbRevenue": 2275245.53,
+      "otbRevenue": 2275245.5300000003,
       "futureNights": 0.0,
       "futureRevenue": 0.0,
       "factDay": 30
@@ -236,7 +236,7 @@
   "Номера на Спортивной": {
     "2026-12-18": {
       "otbNights": 268.0,
-      "otbRevenue": 434825.93999999954,
+      "otbRevenue": 434825.93999999965,
       "futureNights": 0.0,
       "futureRevenue": 0.0,
       "factDay": 30

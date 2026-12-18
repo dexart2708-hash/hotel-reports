@@ -1,46 +1,46 @@
 {
   "Бутик отель Номера": {
     "2026-12-18": {
-      "otbNights": 583.0,
-      "otbRevenue": 3421932.9000000004,
-      "futureNights": 583.0,
-      "futureRevenue": 3421932.9000000004,
+      "otbNights": 580.0,
+      "otbRevenue": 3408852.96,
+      "futureNights": 580.0,
+      "futureRevenue": 3408852.96,
       "factDay": 0
     }
   },
   "Номера на Невском 111": {
     "2026-12-18": {
-      "otbNights": 367.0,
-      "otbRevenue": 1705340.010000001,
-      "futureNights": 367.0,
-      "futureRevenue": 1705340.010000001,
+      "otbNights": 373.0,
+      "otbRevenue": 1723109.010000001,
+      "futureNights": 373.0,
+      "futureRevenue": 1723109.010000001,
       "factDay": 0
     }
   },
   "Номера на Садовой": {
     "2026-12-18": {
-      "otbNights": 377.0,
-      "otbRevenue": 1702236.2599999988,
-      "futureNights": 377.0,
-      "futureRevenue": 1702236.2599999988,
+      "otbNights": 382.0,
+      "otbRevenue": 1735981.2599999993,
+      "futureNights": 382.0,
+      "futureRevenue": 1735981.2599999993,
       "factDay": 0
     }
   },
   "Номера на Гончарной": {
     "2026-12-18": {
-      "otbNights": 300.0,
-      "otbRevenue": 1342733.2499999993,
-      "futureNights": 300.0,
-      "futureRevenue": 1342733.2499999993,
+      "otbNights": 301.0,
+      "otbRevenue": 1348132.2499999993,
+      "futureNights": 301.0,
+      "futureRevenue": 1348132.2499999993,
       "factDay": 0
     }
   },
   "Апартаменты Брискорн": {
     "2026-12-18": {
-      "otbNights": 76.0,
-      "otbRevenue": 406779.98000000016,
-      "futureNights": 76.0,
-      "futureRevenue": 406779.98000000016,
+      "otbNights": 78.0,
+      "otbRevenue": 410909.9400000001,
+      "futureNights": 78.0,
+      "futureRevenue": 410909.9400000001,
       "factDay": 0
     }
   },
@@ -100,10 +100,10 @@
   },
   "Номера на Балтийской": {
     "2026-12-18": {
-      "otbNights": 651.0,
-      "otbRevenue": 1357276.169999999,
-      "futureNights": 651.0,
-      "futureRevenue": 1357276.169999999,
+      "otbNights": 664.0,
+      "otbRevenue": 1383812.7799999989,
+      "futureNights": 664.0,
+      "futureRevenue": 1383812.7799999989,
       "factDay": 0
     }
   },
@@ -181,10 +181,10 @@
   },
   "Номера в Пушкине": {
     "2026-12-18": {
-      "otbNights": 291.0,
-      "otbRevenue": 894841.1299999995,
-      "futureNights": 291.0,
-      "futureRevenue": 894841.1299999995,
+      "otbNights": 286.0,
+      "otbRevenue": 872270.6299999998,
+      "futureNights": 286.0,
+      "futureRevenue": 872270.6299999998,
       "factDay": 0
     }
   },
@@ -200,9 +200,9 @@
   "Номера у Невы": {
     "2026-12-18": {
       "otbNights": 879.0,
-      "otbRevenue": 2437433.4499999965,
+      "otbRevenue": 2437433.449999996,
       "futureNights": 879.0,
-      "futureRevenue": 2437433.4499999965,
+      "futureRevenue": 2437433.449999996,
       "factDay": 0
     }
   },
