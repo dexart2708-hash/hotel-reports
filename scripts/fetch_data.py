@@ -23,7 +23,6 @@ def parse_num(val):
 
 
 def get_period_for_month(month_str):
-    """Весь месяц: с 1-го по последний день."""
     y, m = map(int, month_str.split("-"))
     days_in_month = calendar.monthrange(y, m)[1]
     start_dt = datetime.date(y, m, 1)
@@ -46,7 +45,11 @@ def get_period_for_month(month_str):
     )
 
 
-def fetch_travelline_revenue_and_nights(api_key, start_date, end_date, date_kind=1):
+def fetch_travelline_data(api_key, start_date, end_date, date_kind=1):
+    """
+    Возвращает:
+    fact_rev, fact_nights, future_rev, future_nights, unknown_rev, unknown_nights, status
+    """
     url = f"{BASE_URL}/analytics/services"
     headers = {
         "X-API-KEY": api_key,
@@ -59,10 +62,12 @@ def fetch_travelline_revenue_and_nights(api_key, start_date, end_date, date_kind
         "dateKind": date_kind,
     }
 
+    today_str = datetime.datetime.now().strftime("%Y%m%d")
+
     try:
         resp = requests.get(url, headers=headers, params=params, timeout=60)
         if resp.status_code >= 400:
-            return 0.0, 0.0, f"API {resp.status_code}: {resp.text[:200]}"
+            return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, f"API {resp.status_code}: {resp.text[:200]}"
 
         payload = resp.json()
         services = []
@@ -78,28 +83,51 @@ def fetch_travelline_revenue_and_nights(api_key, start_date, end_date, date_kind
             services = payload
 
         if not isinstance(services, list):
-            return 0.0, 0.0, "Неожиданный формат списка services"
+            return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Неожиданный формат списка services"
 
-        revenue = 0.0
-        sold_nights = 0.0
+        fact_rev = 0.0
+        fact_nights = 0.0
+        future_rev = 0.0
+        future_nights = 0.0
+        unknown_rev = 0.0
+        unknown_nights = 0.0
+
         for s in services:
             if not isinstance(s, dict):
                 continue
             kind = s.get("kind")
             name = str(s.get("name") or "")
-            if kind in (0, "0") or "проживан" in name.lower():
-                revenue += parse_num(s.get("amount"))
-                sold_nights += parse_num(s.get("quantity"))
-        return revenue, sold_nights, "OK"
+            if not (kind in (0, "0") or "проживан" in name.lower()):
+                continue
+
+            amt = parse_num(s.get("amount"))
+            qty = parse_num(s.get("quantity"))
+            s_date = str(s.get("date") or "").replace("-", "").strip()
+
+            if s_date and len(s_date) == 8 and s_date.isdigit():
+                if s_date <= today_str:
+                    fact_rev += amt
+                    fact_nights += qty
+                else:
+                    future_rev += amt
+                    future_nights += qty
+            else:
+                unknown_rev += amt
+                unknown_nights += qty
+
+        return (
+            fact_rev, fact_nights,
+            future_rev, future_nights,
+            unknown_rev, unknown_nights,
+            "OK"
+        )
     except Exception as e:
-        return 0.0, 0.0, f"Ошибка запроса: {e}"
+        return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, f"Ошибка запроса: {e}"
 
 
 def get_api_keys():
-    """Собирает ключи API из TL_API_KEYS и/или старого HOTELS_CONFIG по имени отеля."""
     keys = {}
 
-    # 1. Если создан отдельный секрет TL_API_KEYS: {"Отель": "ключ"}
     raw_keys = os.environ.get("TL_API_KEYS")
     if raw_keys:
         try:
@@ -110,7 +138,6 @@ def get_api_keys():
         except Exception as e:
             print("⚠️ TL_API_KEYS не распарсился:", e)
 
-    # 2. Старый секрет HOTELS_CONFIG (массив с name и api_key)
     raw_legacy = os.environ.get("HOTELS_CONFIG")
     if raw_legacy:
         try:
@@ -126,10 +153,6 @@ def get_api_keys():
 
 
 def build_by_month():
-    """
-    Возвращает словарь { "YYYY-MM": [ {name, rooms, plan, rev2025, api_key, dateKind}, ... ] }.
-    Приоритет: hotels.json -> если файла нет, используется старый HOTELS_CONFIG.
-    """
     api_keys = get_api_keys()
 
     if os.path.exists(CONFIG_FILE):
@@ -169,7 +192,6 @@ def build_by_month():
             by_month[month] = hotels_list
         return by_month
 
-    # Резервный режим: только старый HOTELS_CONFIG (как было раньше)
     raw_config = os.environ.get("HOTELS_CONFIG")
     if not raw_config:
         raise RuntimeError("Нет ни hotels.json, ни секрета HOTELS_CONFIG")
@@ -193,9 +215,21 @@ def build_by_month():
 def sync_all():
     os.makedirs(DATA_DIR, exist_ok=True)
     by_month = build_by_month()
+    now_date = datetime.date.today()
 
     for month, items in sorted(by_month.items()):
         start_date, end_date, days_in_month, sheet_name = get_period_for_month(month)
+        y, m = map(int, month.split("-"))
+
+        # Сколько дней месяца уже прошло / осталось
+        if (y, m) < (now_date.year, now_date.month):
+            fact_day = days_in_month
+        elif (y, m) == (now_date.year, now_date.month):
+            fact_day = now_date.day
+        else:
+            fact_day = 0
+        rem_days = max(0, days_in_month - fact_day)
+
         hotels_out = []
 
         for idx, h in enumerate(items, start=1):
@@ -207,20 +241,67 @@ def sync_all():
             date_kind = h["dateKind"]
 
             if not api_key:
-                revenue, sold_nights, status = 0.0, 0.0, "Нет API-ключа"
+                fact_rev = fact_nights = future_rev = future_nights = 0.0
+                unknown_rev = unknown_nights = 0.0
+                status = "Нет API-ключа"
                 ok = False
             else:
-                revenue, sold_nights, status = fetch_travelline_revenue_and_nights(
-                    api_key, start_date, end_date, date_kind=date_kind
-                )
+                (
+                    fact_rev, fact_nights,
+                    future_rev, future_nights,
+                    unknown_rev, unknown_nights,
+                    status
+                ) = fetch_travelline_data(api_key, start_date, end_date, date_kind=date_kind)
                 ok = status == "OK"
 
+            # Если у услуг не было поля date — распределяем пропорционально
+            if unknown_nights > 0 or unknown_rev > 0:
+                if fact_day == 0:
+                    future_rev += unknown_rev
+                    future_nights += unknown_nights
+                elif fact_day >= days_in_month:
+                    fact_rev += unknown_rev
+                    fact_nights += unknown_nights
+                else:
+                    share = fact_day / float(days_in_month)
+                    fact_rev += unknown_rev * share
+                    fact_nights += unknown_nights * share
+                    future_rev += unknown_rev * (1 - share)
+                    future_nights += unknown_nights * (1 - share)
+
+            revenue = fact_rev + future_rev
+            sold_nights = fact_nights + future_nights
+
             available_nights = rooms * days_in_month
+            past_capacity = rooms * fact_day
+            future_capacity = rooms * rem_days
+
             occupancy = sold_nights / available_nights if available_nights else 0.0
             adr = revenue / sold_nights if sold_nights else 0.0
             revpar = revenue / available_nights if available_nights else 0.0
             pct_plan = revenue / plan if plan else 0.0
             yoy = (revenue / rev2025 - 1) if rev2025 else 0.0
+
+            # --- ПРОГНОЗ ---
+            future_free = max(0.0, future_capacity - future_nights)
+
+            # Текущий темп загрузки за прошедшие дни месяца
+            occ_fact = (fact_nights / past_capacity) if past_capacity > 0 else 0.0
+            # Если месяц ещё не начался — берём общую текущую загрузку
+            expected_occ_rem = min(1.0, occ_fact) if fact_day > 0 else min(1.0, occupancy)
+
+            # Ожидаемые ночи за остаток месяца при сохранении текущего темпа
+            expected_future_nights = future_capacity * expected_occ_rem
+            # Сколько ещё можно добрать сверх уже забронированного остатка
+            extra_nights = max(0.0, expected_future_nights - future_nights)
+            extra_nights = min(extra_nights, future_free)
+
+            extra_revenue = extra_nights * adr
+            forecast_revenue = revenue + extra_revenue
+            forecast_pct_plan = forecast_revenue / plan if plan else 0.0
+            forecast_occupancy = (
+                (sold_nights + extra_nights) / available_nights if available_nights else 0.0
+            )
 
             hotels_out.append({
                 "id": idx,
@@ -236,6 +317,17 @@ def sync_all():
                 "revenue": revenue,
                 "pctPlan": pct_plan,
                 "yoy": yoy,
+                # Доп. поля для прогноза:
+                "factRevenue": fact_rev,
+                "factNights": fact_nights,
+                "futureRevenue": future_rev,
+                "futureNights": future_nights,
+                "futureFreeNights": future_free,
+                "extraNights": extra_nights,
+                "extraRevenue": extra_revenue,
+                "forecastRevenue": forecast_revenue,
+                "forecastPctPlan": forecast_pct_plan,
+                "forecastOccupancy": forecast_occupancy,
                 "ok": ok,
                 "status": status,
             })
@@ -247,17 +339,28 @@ def sync_all():
             "revenue": sum(x["revenue"] for x in hotels_out),
             "plan": sum(x["plan"] for x in hotels_out),
             "rev2025": sum(x["rev2025"] for x in hotels_out),
+            "forecastRevenue": sum(x["forecastRevenue"] for x in hotels_out),
+            "extraNights": sum(x["extraNights"] for x in hotels_out),
         }
         total["occupancy"] = total["soldNights"] / total["availableNights"] if total["availableNights"] else 0.0
         total["adr"] = total["revenue"] / total["soldNights"] if total["soldNights"] else 0.0
         total["revpar"] = total["revenue"] / total["availableNights"] if total["availableNights"] else 0.0
         total["pctPlan"] = total["revenue"] / total["plan"] if total["plan"] else 0.0
         total["yoy"] = (total["revenue"] / total["rev2025"] - 1) if total["rev2025"] else 0.0
+        total["forecastPctPlan"] = (
+            total["forecastRevenue"] / total["plan"] if total["plan"] else 0.0
+        )
+        total["forecastOccupancy"] = (
+            (total["soldNights"] + total["extraNights"]) / total["availableNights"]
+            if total["availableNights"] else 0.0
+        )
 
         report = {
             "month": month,
             "sheetName": sheet_name,
             "daysInMonth": days_in_month,
+            "factDay": fact_day,
+            "remDays": rem_days,
             "hotels": hotels_out,
             "total": total,
             "updatedAt": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -269,10 +372,10 @@ def sync_all():
 
         print(
             f"✅ {month} ({start_date}..{end_date}): "
-            f"отелей {len(hotels_out)}, выручка {total['revenue']:.0f}, ночей {total['soldNights']:.0f}"
+            f"отелей {len(hotels_out)}, выручка {total['revenue']:.0f}, "
+            f"прогноз {total['forecastRevenue']:.0f} ({total['forecastPctPlan']*100:.0f}% плана)"
         )
 
-    # Собираем список месяцев по ВСЕМ файлам в папке data/ (история сохраняется)
     months_found = []
     for fname in os.listdir(DATA_DIR):
         if fname.endswith(".json") and fname != "index.json":
