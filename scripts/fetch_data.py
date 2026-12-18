@@ -9,11 +9,8 @@ BASE_URL = "https://partner.tlintegration.com/api/webpms/v1"
 DATA_DIR = "data"
 CONFIG_FILE = "hotels.json"
 
-DEFAULT_FORECAST_FACTORS = {
-    "low": 0.85,
-    "base": 1.0,
-    "high": 1.15
-}
+# 0.925 = середина между консервативным (0.85) и базовым (1.0) темпом
+DEFAULT_FORECAST_FACTOR = 0.925
 
 
 def parse_num(val):
@@ -52,10 +49,6 @@ def get_period_for_month(month_str):
 
 
 def fetch_travelline_data(api_key, start_date, end_date, date_kind=1):
-    """
-    Возвращает:
-    fact_rev, fact_nights, future_rev, future_nights, unknown_rev, unknown_nights, status
-    """
     url = f"{BASE_URL}/analytics/services"
     headers = {
         "X-API-KEY": api_key,
@@ -158,14 +151,11 @@ def get_api_keys():
     return keys
 
 
-def resolve_factors(root_factors, month_factors, hotel_factors):
-    out = dict(DEFAULT_FORECAST_FACTORS)
-    for src in (root_factors, month_factors, hotel_factors):
-        if isinstance(src, dict):
-            for k in ("low", "base", "high"):
-                if k in src and src[k] is not None:
-                    out[k] = parse_num(src[k])
-    return out
+def resolve_factor(root_val, month_val, hotel_val):
+    for v in (hotel_val, month_val, root_val):
+        if v is not None and v != "":
+            return parse_num(v)
+    return DEFAULT_FORECAST_FACTOR
 
 
 def build_by_month():
@@ -177,15 +167,13 @@ def build_by_month():
 
         base_hotels = cfg.get("hotels", [])
         months_cfg = cfg.get("months", {})
-        root_factors = cfg.get("forecastFactors", {})
+        root_factor = cfg.get("forecastFactor")
         by_month = {}
 
         for month, month_map in months_cfg.items():
-            month_factors = {}
-            if isinstance(month_map, dict) and isinstance(month_map.get("_forecastFactors"), dict):
-                month_factors = month_map["_forecastFactors"]
-
+            month_factor = month_map.get("_forecastFactor") if isinstance(month_map, dict) else None
             hotels_list = []
+
             for base in base_hotels:
                 name = str(base.get("name") or "").strip()
                 if not name:
@@ -201,11 +189,10 @@ def build_by_month():
                     or api_keys.get(name, "")
                 ).strip()
                 date_kind = int(month_data.get("dateKind", base.get("dateKind", 1)))
-
-                factors = resolve_factors(
-                    root_factors,
-                    month_factors,
-                    month_data.get("forecastFactors") or base.get("forecastFactors"),
+                factor = resolve_factor(
+                    root_factor,
+                    month_factor,
+                    month_data.get("forecastFactor", base.get("forecastFactor")),
                 )
 
                 hotels_list.append({
@@ -215,7 +202,7 @@ def build_by_month():
                     "rev2025": rev2025,
                     "api_key": api_key,
                     "dateKind": date_kind,
-                    "forecastFactors": factors,
+                    "forecastFactor": factor,
                 })
             by_month[month] = hotels_list
         return by_month
@@ -236,7 +223,7 @@ def build_by_month():
             "rev2025": parse_num(item.get("rev2025")),
             "api_key": str(item.get("api_key") or os.environ.get("TL_API_KEY") or "").strip(),
             "dateKind": int(item.get("dateKind", 1)),
-            "forecastFactors": resolve_factors({}, {}, item.get("forecastFactors")),
+            "forecastFactor": resolve_factor(None, None, item.get("forecastFactor")),
         })
     return by_month
 
@@ -267,7 +254,7 @@ def sync_all():
             rev2025 = h["rev2025"]
             api_key = h["api_key"]
             date_kind = h["dateKind"]
-            factors = h.get("forecastFactors") or DEFAULT_FORECAST_FACTORS
+            factor = h.get("forecastFactor", DEFAULT_FORECAST_FACTOR)
 
             if not api_key:
                 fact_rev = fact_nights = future_rev = future_nights = 0.0
@@ -310,50 +297,32 @@ def sync_all():
             pct_plan = revenue / plan if plan else 0.0
             yoy = (revenue / rev2025 - 1) if rev2025 else 0.0
 
-            # --- База OTB (гарантированно уже в брони) ---
+            # OTB — уже в брони (факт + будущие брони)
             otb_revenue = revenue
             otb_nights = sold_nights
             otb_pct_plan = otb_revenue / plan if plan else 0.0
 
-            # ADR уже забронированных будущих ночей (а не разбавленный общий)
+            # ADR уже забронированных будущих ночей
             future_adr = (future_rev / future_nights) if future_nights > 0 else adr
-
             future_free = max(0.0, future_capacity - future_nights)
 
-            # Темп загрузки на прошедших днях месяца
+            # Темп загрузки за прошедшие дни месяца
             if past_capacity > 0:
                 pace_occ = fact_nights / past_capacity
             else:
                 pace_occ = occupancy
             pace_occ = min(1.0, max(0.0, pace_occ))
 
-            # Базовая дозагрузка свободных номеров по текущему темпу
+            # Базовая дозагрузка (при 1.0) и с учётом коэффициента (0.925)
             base_expected_future_nights = future_capacity * pace_occ
             base_extra_nights = max(0.0, min(future_free, base_expected_future_nights - future_nights))
 
-            # Три сценария (масштабируется ТОЛЬКО дозагрузка, OTB не меняется)
-            low_f = parse_num(factors.get("low", 0.85))
-            base_f = parse_num(factors.get("base", 1.0))
-            high_f = parse_num(factors.get("high", 1.15))
+            extra_nights = max(0.0, min(future_free, base_extra_nights * factor))
+            extra_revenue = extra_nights * future_adr
 
-            def calc_scenario(f):
-                extra_nights = max(0.0, min(future_free, base_extra_nights * f))
-                extra_revenue = extra_nights * future_adr
-                fc_rev = otb_revenue + extra_revenue
-                fc_pct = fc_rev / plan if plan else 0.0
-                fc_occ = (otb_nights + extra_nights) / available_nights if available_nights else 0.0
-                return {
-                    "factor": f,
-                    "extraNights": extra_nights,
-                    "extraRevenue": extra_revenue,
-                    "forecastRevenue": fc_rev,
-                    "forecastPctPlan": fc_pct,
-                    "forecastOccupancy": fc_occ,
-                }
-
-            sc_low = calc_scenario(low_f)
-            sc_base = calc_scenario(base_f)
-            sc_high = calc_scenario(high_f)
+            forecast_revenue = otb_revenue + extra_revenue
+            forecast_pct_plan = forecast_revenue / plan if plan else 0.0
+            forecast_occupancy = (otb_nights + extra_nights) / available_nights if available_nights else 0.0
 
             hotels_out.append({
                 "id": idx,
@@ -369,7 +338,6 @@ def sync_all():
                 "revenue": revenue,
                 "pctPlan": pct_plan,
                 "yoy": yoy,
-                # Детализация
                 "factRevenue": fact_rev,
                 "factNights": fact_nights,
                 "futureRevenue": future_rev,
@@ -380,18 +348,12 @@ def sync_all():
                 "otbNights": otb_nights,
                 "otbPctPlan": otb_pct_plan,
                 "baseExtraNights": base_extra_nights,
-                "baseExtraRevenue": sc_base["extraRevenue"],
-                # Сценарии
-                "forecastFactors": {"low": low_f, "base": base_f, "high": high_f},
-                "forecastLow": sc_low["forecastRevenue"],
-                "forecastLowPctPlan": sc_low["forecastPctPlan"],
-                "forecastBase": sc_base["forecastRevenue"],
-                "forecastBasePctPlan": sc_base["forecastPctPlan"],
-                "forecastHigh": sc_high["forecastRevenue"],
-                "forecastHighPctPlan": sc_high["forecastPctPlan"],
-                # Совместимость со старым полем
-                "forecastRevenue": sc_base["forecastRevenue"],
-                "forecastPctPlan": sc_base["forecastPctPlan"],
+                "extraNights": extra_nights,
+                "extraRevenue": extra_revenue,
+                "forecastFactor": factor,
+                "forecastRevenue": forecast_revenue,
+                "forecastPctPlan": forecast_pct_plan,
+                "forecastOccupancy": forecast_occupancy,
                 "ok": ok,
                 "status": status,
             })
@@ -405,9 +367,9 @@ def sync_all():
             "rev2025": sum(x["rev2025"] for x in hotels_out),
             "otbRevenue": sum(x["otbRevenue"] for x in hotels_out),
             "otbNights": sum(x["otbNights"] for x in hotels_out),
-            "forecastLow": sum(x["forecastLow"] for x in hotels_out),
-            "forecastBase": sum(x["forecastBase"] for x in hotels_out),
-            "forecastHigh": sum(x["forecastHigh"] for x in hotels_out),
+            "extraNights": sum(x["extraNights"] for x in hotels_out),
+            "extraRevenue": sum(x["extraRevenue"] for x in hotels_out),
+            "forecastRevenue": sum(x["forecastRevenue"] for x in hotels_out),
         }
         total["occupancy"] = total["soldNights"] / total["availableNights"] if total["availableNights"] else 0.0
         total["adr"] = total["revenue"] / total["soldNights"] if total["soldNights"] else 0.0
@@ -415,11 +377,11 @@ def sync_all():
         total["pctPlan"] = total["revenue"] / total["plan"] if total["plan"] else 0.0
         total["yoy"] = (total["revenue"] / total["rev2025"] - 1) if total["rev2025"] else 0.0
         total["otbPctPlan"] = total["otbRevenue"] / total["plan"] if total["plan"] else 0.0
-        total["forecastLowPctPlan"] = total["forecastLow"] / total["plan"] if total["plan"] else 0.0
-        total["forecastBasePctPlan"] = total["forecastBase"] / total["plan"] if total["plan"] else 0.0
-        total["forecastHighPctPlan"] = total["forecastHigh"] / total["plan"] if total["plan"] else 0.0
-        total["forecastRevenue"] = total["forecastBase"]
-        total["forecastPctPlan"] = total["forecastBasePctPlan"]
+        total["forecastPctPlan"] = total["forecastRevenue"] / total["plan"] if total["plan"] else 0.0
+        total["forecastOccupancy"] = (
+            (total["soldNights"] + total["extraNights"]) / total["availableNights"]
+            if total["availableNights"] else 0.0
+        )
 
         report = {
             "month": month,
@@ -440,8 +402,7 @@ def sync_all():
             f"✅ {month} ({start_date}..{end_date}): "
             f"отелей {len(hotels_out)}, факт {total['revenue']:.0f} ({total['pctPlan']*100:.0f}%), "
             f"OTB {total['otbRevenue']:.0f} ({total['otbPctPlan']*100:.0f}%), "
-            f"прогноз {total['forecastLowPctPlan']*100:.0f}–{total['forecastHighPctPlan']*100:.0f}% "
-            f"(база {total['forecastBasePctPlan']*100:.0f}%)"
+            f"прогноз {total['forecastRevenue']:.0f} ({total['forecastPctPlan']*100:.0f}%)"
         )
 
     months_found = []
