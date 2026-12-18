@@ -10,11 +10,11 @@ DATA_DIR = "data"
 HISTORY_DIR = os.path.join(DATA_DIR, "history")
 CONFIG_FILE = "hotels.json"
 
-DEFAULT_FORECAST_FACTOR = 0.925         # 0.925 = умеренный (между консервативным и базовым)
-DEFAULT_LAST_MINUTE_ADR_FACTOR = 0.8    # скидка -20%, если истории pickup ещё нет
-DEFAULT_MIN_PRICE = 0.0                 # порог минимальной цены (0 = не задан)
-PICKUP_LOOKBACK_DAYS = 7                # окно накопления истории для pickup
-PICKUP_WEIGHT = 0.6                     # вес pickup в комбинированной дозагрузке (0.6 pickup / 0.4 pace)
+DEFAULT_FORECAST_FACTOR = 0.925
+DEFAULT_LAST_MINUTE_ADR_FACTOR = 0.8
+DEFAULT_MIN_PRICE = 0.0
+PICKUP_LOOKBACK_DAYS = 7
+PICKUP_WEIGHT = 0.6
 
 
 def parse_num(val):
@@ -176,19 +176,31 @@ def build_by_month():
         root_lm = cfg.get("lastMinuteAdrFactor")
         root_mp = cfg.get("minPrice", cfg.get("minAdr"))
 
+        base_by_name = {}
+        for base in base_hotels:
+            nm = str(base.get("name") or "").strip()
+            if nm:
+                base_by_name[nm] = base
+
         by_month = {}
 
         for month, month_map in months_cfg.items():
-            month_ff = month_map.get("_forecastFactor") if isinstance(month_map, dict) else None
-            month_lm = month_map.get("_lastMinuteAdrFactor") if isinstance(month_map, dict) else None
-            month_mp = month_map.get("_minPrice", month_map.get("_minAdr")) if isinstance(month_map, dict) else None
+            if not isinstance(month_map, dict):
+                month_map = {}
+
+            month_ff = month_map.get("_forecastFactor")
+            month_lm = month_map.get("_lastMinuteAdrFactor")
+            month_mp = month_map.get("_minPrice", month_map.get("_minAdr"))
             hotels_list = []
 
-            for base in base_hotels:
-                name = str(base.get("name") or "").strip()
-                if not name:
+            # 1) Обычные отели из базового списка
+            for name, base in base_by_name.items():
+                month_data = month_map.get(name, {})
+                if not isinstance(month_data, dict):
+                    month_data = {}
+
+                if base.get("active") is False or month_data.get("active") is False:
                     continue
-                month_data = month_map.get(name, {}) if isinstance(month_map, dict) else {}
 
                 rooms = parse_num(month_data.get("rooms", base.get("rooms", 0)))
                 plan = parse_num(month_data.get("plan", base.get("plan", 0)))
@@ -241,6 +253,52 @@ def build_by_month():
                     "lastMinuteAdrFactor": lm,
                     "minPrice": mp,
                 })
+
+            # 2) Дополнительные отели, заданные только для этого месяца
+            for name, month_data in month_map.items():
+                if name.startswith("_") or name in base_by_name:
+                    continue
+                if not isinstance(month_data, dict):
+                    continue
+                if month_data.get("active") is False:
+                    continue
+
+                rooms = parse_num(month_data.get("rooms", 0))
+                plan = parse_num(month_data.get("plan", 0))
+                rev2025 = parse_num(month_data.get("rev2025", 0))
+                api_key = str(month_data.get("api_key") or api_keys.get(name, "")).strip()
+                date_kind = int(month_data.get("dateKind", 1))
+
+                ff = resolve_param(
+                    DEFAULT_FORECAST_FACTOR,
+                    [month_data.get("forecastFactor"), month_ff, root_ff],
+                )
+                lm = resolve_param(
+                    DEFAULT_LAST_MINUTE_ADR_FACTOR,
+                    [month_data.get("lastMinuteAdrFactor"), month_lm, root_lm],
+                )
+                mp = resolve_param(
+                    DEFAULT_MIN_PRICE,
+                    [
+                        month_data.get("minPrice"),
+                        month_data.get("minAdr"),
+                        month_mp,
+                        root_mp,
+                    ],
+                )
+
+                hotels_list.append({
+                    "name": name,
+                    "rooms": rooms,
+                    "plan": plan,
+                    "rev2025": rev2025,
+                    "api_key": api_key,
+                    "dateKind": date_kind,
+                    "forecastFactor": ff,
+                    "lastMinuteAdrFactor": lm,
+                    "minPrice": mp,
+                })
+
             by_month[month] = hotels_list
         return by_month
 
@@ -279,7 +337,6 @@ def load_history_file(path):
 
 def save_history_file(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    # Оставляем только последние 31 запись по каждому отелю
     for hotel_name in list(data.keys()):
         snaps = data[hotel_name]
         if isinstance(snaps, dict) and len(snaps) > 31:
@@ -290,15 +347,10 @@ def save_history_file(path, data):
 
 
 def calc_pickup_from_history(history_for_hotel, today_date, today_nights, today_rev):
-    """
-    Сравнивает сегодняшний OTB со снимком ~7 дней назад (или самым старым в пределах 7 дней).
-    Возвращает: pickup_nights_per_day, pickup_rev_per_day, pickup_adr, history_days
-    """
     if not isinstance(history_for_hotel, dict) or not history_for_hotel:
         return 0.0, 0.0, 0.0, 0
 
     today_iso = today_date.isoformat()
-    # Берём снимки строго до сегодняшнего дня
     candidates = []
     for d_str, snap in history_for_hotel.items():
         if d_str >= today_iso or not isinstance(snap, dict):
@@ -314,7 +366,6 @@ def calc_pickup_from_history(history_for_hotel, today_date, today_nights, today_
     if not candidates:
         return 0.0, 0.0, 0.0, 0
 
-    # Берём самый старый снимок в окне (максимальная delta до 7 дней)
     candidates.sort(key=lambda x: x[0], reverse=True)
     delta_days, _, base_snap = candidates[0]
 
@@ -419,7 +470,6 @@ def sync_all():
             reference_adr = future_adr if future_adr > 0 else adr
             future_free = max(0.0, future_capacity - future_nights)
 
-            # 1. Темп загрузки за прошедшие дни (pace)
             if past_capacity > 0:
                 pace_occ = fact_nights / past_capacity
             else:
@@ -429,7 +479,6 @@ def sync_all():
             base_expected_future = future_capacity * pace_occ
             pace_extra_nights = max(0.0, min(future_free, base_expected_future - future_nights))
 
-            # 2. Pickup из истории
             hist_hotel = month_history.get(name, {})
             pickup_nights_per_day, pickup_rev_per_day, pickup_adr, history_days = \
                 calc_pickup_from_history(hist_hotel, now_date, otb_nights, otb_revenue)
@@ -439,7 +488,6 @@ def sync_all():
             else:
                 pickup_extra_nights = 0.0
 
-            # 3. Комбинированная дозагрузка
             if rem_days == 0:
                 base_extra_nights = 0.0
             elif history_days > 0:
@@ -452,7 +500,6 @@ def sync_all():
 
             extra_nights = max(0.0, min(future_free, base_extra_nights * forecast_factor))
 
-            # 4. Цена дозагрузки
             if pickup_adr > 0 and history_days > 0:
                 lm_adr = pickup_adr
                 if min_price > 0:
@@ -473,7 +520,6 @@ def sync_all():
             forecast_pct_plan = forecast_revenue / plan if plan else 0.0
             forecast_occupancy = (otb_nights + extra_nights) / available_nights if available_nights else 0.0
 
-            # Сохраняем сегодняшний снимок в историю
             if ok and name:
                 if name not in month_history:
                     month_history[name] = {}
@@ -529,7 +575,6 @@ def sync_all():
                 "status": status,
             })
 
-        # Сохраняем историю месяца
         save_history_file(history_path, month_history)
 
         total = {
