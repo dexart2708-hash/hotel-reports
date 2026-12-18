@@ -145,6 +145,11 @@
       max-height: calc(100vh - 245px);
       min-height: 320px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .table-wrap::-webkit-scrollbar {
+      display: none;
     }
 
     table { width: 100%; border-collapse: collapse; min-width: 1320px; }
