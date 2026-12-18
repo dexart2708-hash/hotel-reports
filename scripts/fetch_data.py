@@ -9,8 +9,9 @@ BASE_URL = "https://partner.tlintegration.com/api/webpms/v1"
 DATA_DIR = "data"
 CONFIG_FILE = "hotels.json"
 
-DEFAULT_FORECAST_FACTOR = 1.0           # множитель по ночам дозагрузки
-DEFAULT_LAST_MINUTE_ADR_FACTOR = 0.5    # -50% на свободные ночи день-в-день
+DEFAULT_FORECAST_FACTOR = 0.925         # сколько от расчётной дозагрузки берём в прогноз
+DEFAULT_LAST_MINUTE_ADR_FACTOR = 0.8    # умеренная скидка на свободные ночи (-20%)
+DEFAULT_MIN_PRICE = 0.0                 # порог минимальной цены (0 = не задан)
 
 
 def parse_num(val):
@@ -167,13 +168,17 @@ def build_by_month():
 
         base_hotels = cfg.get("hotels", [])
         months_cfg = cfg.get("months", {})
+
         root_ff = cfg.get("forecastFactor")
         root_lm = cfg.get("lastMinuteAdrFactor")
+        root_mp = cfg.get("minPrice", cfg.get("minAdr"))
+
         by_month = {}
 
         for month, month_map in months_cfg.items():
             month_ff = month_map.get("_forecastFactor") if isinstance(month_map, dict) else None
             month_lm = month_map.get("_lastMinuteAdrFactor") if isinstance(month_map, dict) else None
+            month_mp = month_map.get("_minPrice", month_map.get("_minAdr")) if isinstance(month_map, dict) else None
             hotels_list = []
 
             for base in base_hotels:
@@ -210,6 +215,17 @@ def build_by_month():
                         root_lm,
                     ],
                 )
+                mp = resolve_param(
+                    DEFAULT_MIN_PRICE,
+                    [
+                        month_data.get("minPrice"),
+                        month_data.get("minAdr"),
+                        base.get("minPrice"),
+                        base.get("minAdr"),
+                        month_mp,
+                        root_mp,
+                    ],
+                )
 
                 hotels_list.append({
                     "name": name,
@@ -220,6 +236,7 @@ def build_by_month():
                     "dateKind": date_kind,
                     "forecastFactor": ff,
                     "lastMinuteAdrFactor": lm,
+                    "minPrice": mp,
                 })
             by_month[month] = hotels_list
         return by_month
@@ -242,6 +259,7 @@ def build_by_month():
             "dateKind": int(item.get("dateKind", 1)),
             "forecastFactor": resolve_param(DEFAULT_FORECAST_FACTOR, [item.get("forecastFactor")]),
             "lastMinuteAdrFactor": resolve_param(DEFAULT_LAST_MINUTE_ADR_FACTOR, [item.get("lastMinuteAdrFactor")]),
+            "minPrice": resolve_param(DEFAULT_MIN_PRICE, [item.get("minPrice"), item.get("minAdr")]),
         })
     return by_month
 
@@ -274,6 +292,7 @@ def sync_all():
             date_kind = h["dateKind"]
             forecast_factor = h.get("forecastFactor", DEFAULT_FORECAST_FACTOR)
             lm_adr_factor = h.get("lastMinuteAdrFactor", DEFAULT_LAST_MINUTE_ADR_FACTOR)
+            min_price = h.get("minPrice", DEFAULT_MIN_PRICE)
 
             if not api_key:
                 fact_rev = fact_nights = future_rev = future_nights = 0.0
@@ -316,33 +335,35 @@ def sync_all():
             pct_plan = revenue / plan if plan else 0.0
             yoy = (revenue / rev2025 - 1) if rev2025 else 0.0
 
-            # OTB — факт + уже в брони
             otb_revenue = revenue
             otb_nights = sold_nights
             otb_pct_plan = otb_revenue / plan if plan else 0.0
 
-            # ADR уже забронированных будущих ночей
             future_adr = (future_rev / future_nights) if future_nights > 0 else adr
-            # Цена дозагрузки свободных номеров с учётом скидки (например, -50%)
-            last_minute_adr = future_adr * lm_adr_factor if future_adr > 0 else adr * lm_adr_factor
+            reference_adr = future_adr if future_adr > 0 else adr
+
+            # Цена дозагрузки с учётом скидки и порога минимальной цены
+            discounted_adr = reference_adr * lm_adr_factor
+            if min_price > 0:
+                lm_adr = max(min_price, discounted_adr)
+                if reference_adr > 0:
+                    lm_adr = min(reference_adr, lm_adr)
+            else:
+                lm_adr = discounted_adr
 
             future_free = max(0.0, future_capacity - future_nights)
 
-            # Исторический темп загрузки за прошедшие дни месяца
             if past_capacity > 0:
                 pace_occ = fact_nights / past_capacity
             else:
                 pace_occ = occupancy
             pace_occ = min(1.0, max(0.0, pace_occ))
 
-            # Сколько ночей нужно добрать, чтобы удержать текущий темп загрузки
             base_expected_future_nights = future_capacity * pace_occ
             base_extra_nights = max(0.0, min(future_free, base_expected_future_nights - future_nights))
 
-            # Дозагрузка с учётом множителя по ночам
             extra_nights = max(0.0, min(future_free, base_extra_nights * forecast_factor))
-            # Выручка от дозагрузки — уже по сниженной цене
-            extra_revenue = extra_nights * last_minute_adr
+            extra_revenue = extra_nights * lm_adr
 
             forecast_revenue = otb_revenue + extra_revenue
             forecast_pct_plan = forecast_revenue / plan if plan else 0.0
@@ -377,7 +398,8 @@ def sync_all():
                 "extraRevenue": extra_revenue,
                 "forecastFactor": forecast_factor,
                 "lastMinuteAdrFactor": lm_adr_factor,
-                "lastMinuteAdr": last_minute_adr,
+                "minPrice": min_price,
+                "lastMinuteAdr": lm_adr,
                 "forecastRevenue": forecast_revenue,
                 "forecastPctPlan": forecast_pct_plan,
                 "forecastOccupancy": forecast_occupancy,
