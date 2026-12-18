@@ -44,48 +44,49 @@ def get_period_for_month(month_str):
 
 
 def fetch_travelline_revenue_and_nights(api_key, start_date, end_date, date_kind=1):
-    """
-    Запрашивает /api/webpms/v1/analytics/services и суммирует услуги проживания (kind == 0).
-    Возвращает (revenue, sold_nights, status).
-    """
     url = f"{BASE_URL}/analytics/services"
     headers = {"X-API-KEY": api_key, "Accept": "application/json"}
-    params = {
-        "startDate": start_date,
-        "endDate": end_date,
-        "dateKind": date_kind,
-    }
+    params = {"startDate": start_date, "endDate": end_date, "dateKind": date_kind}
 
-    try:
-        resp = requests.get(url, headers=headers, params=params, timeout=30)
-        if resp.status_code >= 400:
-            return 0.0, 0.0, f"API {resp.status_code}: {resp.text[:120]}"
+    resp = requests.get(url, headers=headers, params=params, timeout=30)
+    print("STATUS:", resp.status_code)
+    print("RAW:", resp.text[:3000])  # первые 3000 символов ответа
 
-        payload = resp.json()
-        # Поддерживаем возможные обёртки ответа
-        services = (
-            payload.get("data", {}).get("services")
-            if isinstance(payload.get("data"), dict)
-            else payload.get("services")
-        )
-        if services is None and isinstance(payload, list):
-            services = payload
-        if services is None:
-            return 0.0, 0.0, "В ответе API нет массива services"
+    if resp.status_code >= 400:
+        return 0.0, 0.0, f"API {resp.status_code}: {resp.text[:200]}"
 
-        revenue = 0.0
-        sold_nights = 0.0
+    payload = resp.json()
 
-        for s in services:
-            kind = s.get("kind")
-            if kind in (0, "0"):
-                revenue += parse_num(s.get("amount"))
-                sold_nights += parse_num(s.get("quantity"))
+    # Для диагностики печатаем структуру верхнего уровня
+    if isinstance(payload, dict):
+        print("TOP KEYS:", list(payload.keys()))
+        data = payload.get("data")
+        if isinstance(data, dict):
+            print("DATA KEYS:", list(data.keys()))
+            services = data.get("services", [])
+        elif isinstance(data, list):
+            services = data
+        else:
+            services = payload.get("services", [])
+    elif isinstance(payload, list):
+        services = payload
+    else:
+        services = []
 
-        return revenue, sold_nights, "OK"
-    except Exception as e:
-        return 0.0, 0.0, f"Ошибка запроса: {e}"
+    print("SERVICES COUNT:", len(services))
+    if services:
+        print("FIRST SERVICE:", json.dumps(services[0], ensure_ascii=False))
 
+    revenue = 0.0
+    sold_nights = 0.0
+    for s in services:
+        kind = s.get("kind")
+        if kind in (0, "0"):
+            revenue += parse_num(s.get("amount"))
+            sold_nights += parse_num(s.get("quantity"))
+
+    print("CALC REVENUE:", revenue, "SOLD NIGHTS:", sold_nights)
+    return revenue, sold_nights, "OK"
 
 def sync_all():
     raw_config = os.environ.get("HOTELS_CONFIG")
