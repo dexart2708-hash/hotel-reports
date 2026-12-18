@@ -310,15 +310,24 @@
     const futureAdr = h.futureAdr !== undefined ? h.futureAdr : h.adr;
     const extraNights = h.extraNights !== undefined ? h.extraNights : 0;
     const extraRev = h.extraRevenue !== undefined ? h.extraRevenue : 0;
-    const factor = h.forecastFactor !== undefined ? h.forecastFactor : 0.925;
+    const ff = h.forecastFactor !== undefined ? h.forecastFactor : 1.0;
+    const lmFactor = h.lastMinuteAdrFactor !== undefined ? h.lastMinuteAdrFactor : 0.5;
+    const lmAdr = h.lastMinuteAdr !== undefined ? h.lastMinuteAdr : futureAdr * lmFactor;
+    const pace = h.paceOccupancy !== undefined ? h.paceOccupancy : h.occupancy;
+    const discountPct = Math.round((1 - lmFactor) * 100);
 
     return [
       `Факт (день ${d.factDay} из ${d.daysInMonth}): ${fmtNum(h.factRevenue || h.revenue)} ₽ (${fmtNum(h.factNights || h.soldNights)} НН)`,
       `Уже в брони на остаток (${d.remDays} дн.): ${fmtNum(h.futureRevenue || 0)} ₽ (${fmtNum(h.futureNights || 0)} НН)`,
+      `Гарантированная база OTB: ${fmtNum(h.otbRevenue || h.revenue)} ₽ (${fmtPct(h.otbPctPlan || h.pctPlan)} плана)`,
+      ``,
       `Свободно на остаток: ${fmtNum(h.futureFreeNights || 0)} НН`,
+      `Темп загрузки за прошедшие дни: ${fmtPct(pace)}`,
       `ADR забронированного остатка: ${fmtNum(futureAdr)} ₽`,
-      `Прогноз дозагрузки (коэф. ${factor}): ${fmtNum(extraNights)} НН ≈ ${fmtNum(extraRev)} ₽`,
-      `Итоговый прогноз: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (${fmtPct(h.forecastPctPlan || h.pctPlan)} плана)`
+      `Цена дозагрузки день-в-день (скидка ${discountPct}%): ${fmtNum(lmAdr)} ₽`,
+      `Ожидаемая дозагрузка: ${fmtNum(extraNights)} НН (коэф. ${ff}) ≈ ${fmtNum(extraRev)} ₽`,
+      ``,
+      `ИТОГОВЫЙ ПРОГНОЗ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (${fmtPct(h.forecastPctPlan || h.pctPlan)} плана)`
     ].join('\n');
   }
 
