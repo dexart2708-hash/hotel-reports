@@ -73,10 +73,10 @@
   },
   "Номера на Пирогова": {
     "2026-12-18": {
-      "otbNights": 89.0,
-      "otbRevenue": 517589.6300000001,
-      "futureNights": 89.0,
-      "futureRevenue": 517589.6300000001,
+      "otbNights": 92.0,
+      "otbRevenue": 539204.6300000001,
+      "futureNights": 92.0,
+      "futureRevenue": 539204.6300000001,
       "factDay": 0
     }
   },
@@ -100,10 +100,10 @@
   },
   "Номера на Балтийской": {
     "2026-12-18": {
-      "otbNights": 653.0,
-      "otbRevenue": 1364874.1699999988,
-      "futureNights": 653.0,
-      "futureRevenue": 1364874.1699999988,
+      "otbNights": 651.0,
+      "otbRevenue": 1357276.169999999,
+      "futureNights": 651.0,
+      "futureRevenue": 1357276.169999999,
       "factDay": 0
     }
   },
@@ -199,10 +199,10 @@
   },
   "Номера у Невы": {
     "2026-12-18": {
-      "otbNights": 872.0,
-      "otbRevenue": 2407188.449999996,
-      "futureNights": 872.0,
-      "futureRevenue": 2407188.449999996,
+      "otbNights": 876.0,
+      "otbRevenue": 2423054.449999996,
+      "futureNights": 876.0,
+      "futureRevenue": 2423054.449999996,
       "factDay": 0
     }
   },
