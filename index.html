@@ -315,25 +315,52 @@
     const minPrice = h.minPrice !== undefined ? h.minPrice : 0;
     const lmAdr = h.lastMinuteAdr !== undefined ? h.lastMinuteAdr : futureAdr * lmFactor;
     const pace = h.paceOccupancy !== undefined ? h.paceOccupancy : h.occupancy;
+    const historyDays = h.historyDays || 0;
+    const pickupPerDay = h.pickupNightsPerDay || 0;
+    const pickupAdr = h.pickupAdr || 0;
+    const pickupExtra = h.pickupExtraNights || 0;
+    const paceExtra = h.paceExtraNights || 0;
     const discountPct = Math.round((1 - lmFactor) * 100);
 
-    const priceLine = minPrice > 0
-      ? `Цена дозагрузки (скидка ${discountPct}%, но не ниже ${fmtNum(minPrice)} ₽): ${fmtNum(lmAdr)} ₽`
-      : `Цена дозагрузки (скидка ${discountPct}%): ${fmtNum(lmAdr)} ₽`;
-
-    return [
+    const lines = [
       `Факт (день ${d.factDay} из ${d.daysInMonth}): ${fmtNum(h.factRevenue || h.revenue)} ₽ (${fmtNum(h.factNights || h.soldNights)} НН)`,
       `Уже в брони на остаток (${d.remDays} дн.): ${fmtNum(h.futureRevenue || 0)} ₽ (${fmtNum(h.futureNights || 0)} НН)`,
       `Гарантированная база OTB: ${fmtNum(h.otbRevenue || h.revenue)} ₽ (${fmtPct(h.otbPctPlan || h.pctPlan)} плана)`,
-      ``,
       `Свободно на остаток: ${fmtNum(h.futureFreeNights || 0)} НН`,
-      `Темп загрузки за прошедшие дни: ${fmtPct(pace)}`,
-      `ADR забронированного остатка: ${fmtNum(futureAdr)} ₽`,
-      priceLine,
-      `Ожидаемая дозагрузка: ${fmtNum(extraNights)} НН (коэф. ${ff}) ≈ ${fmtNum(extraRev)} ₽`,
-      ``,
-      `ИТОГОВЫЙ ПРОГНОЗ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (${fmtPct(h.forecastPctPlan || h.pctPlan)} плана)`
-    ].join('\n');
+      ``
+    ];
+
+    if (historyDays > 0) {
+      lines.push(`— СКОРОСТЬ БРОНЕЙ (PICKUP за ${historyDays} дн.) —`);
+      lines.push(`Прирост: +${fmtNum(pickupPerDay)} НН/день`);
+      if (pickupAdr > 0) {
+        lines.push(`Средний ADR новых броней: ${fmtNum(pickupAdr)} ₽`);
+      }
+      lines.push(`Ожидаемая дозагрузка (pickup): ${fmtNum(pickupExtra)} НН`);
+    } else {
+      lines.push(`— PICKUP —`);
+      lines.push(`История ещё не накоплена (появится через 1–7 дней)`);
+    }
+
+    lines.push(`— ТЕМП ЗАГРУЗКИ (PACE) —`);
+    lines.push(`Темп за прошедшие дни: ${fmtPct(pace)}`);
+    lines.push(`Ожидаемая дозагрузка (pace): ${fmtNum(paceExtra)} НН`);
+    lines.push(``);
+    lines.push(`— ЦЕНА И ИТОГ —`);
+    lines.push(`ADR забронированного остатка: ${fmtNum(futureAdr)} ₽`);
+
+    if (pickupAdr > 0 && historyDays > 0) {
+      const minLine = minPrice > 0 ? `, порог ${fmtNum(minPrice)} ₽` : '';
+      lines.push(`Цена дозагрузки (по pickup-ADR${minLine}): ${fmtNum(lmAdr)} ₽`);
+    } else {
+      const minLine = minPrice > 0 ? `, но не ниже ${fmtNum(minPrice)} ₽` : '';
+      lines.push(`Цена дозагрузки (скидка ${discountPct}%${minLine}): ${fmtNum(lmAdr)} ₽`);
+    }
+
+    lines.push(`Дозагрузка в прогнозе (коэф. ${ff}): ${fmtNum(extraNights)} НН ≈ ${fmtNum(extraRev)} ₽`);
+    lines.push(`ИТОГОВЫЙ ПРОГНОЗ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (${fmtPct(h.forecastPctPlan || h.pctPlan)} плана)`);
+
+    return lines.join('\n');
   }
 
   function render() {
