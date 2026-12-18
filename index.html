@@ -194,6 +194,10 @@
       background: var(--cyan-bg); color: var(--cyan-text);
       border-color: rgba(56, 189, 248, 0.4);
     }
+    .badge-na {
+      background: rgba(148, 163, 184, 0.12); color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.3);
+    }
 
     .status-warn {
       color: var(--orange-text); font-size: 11px; display: block;
@@ -325,7 +329,7 @@
     const lines = [
       `Факт (день ${d.factDay} из ${d.daysInMonth}): ${fmtNum(h.factRevenue || h.revenue)} ₽ (${fmtNum(h.factNights || h.soldNights)} НН)`,
       `Уже в брони на остаток (${d.remDays} дн.): ${fmtNum(h.futureRevenue || 0)} ₽ (${fmtNum(h.futureNights || 0)} НН)`,
-      `Гарантированная база OTB: ${fmtNum(h.otbRevenue || h.revenue)} ₽ (${fmtPct(h.otbPctPlan || h.pctPlan)} плана)`,
+      `Гарантированная база OTB: ${fmtNum(h.otbRevenue || h.revenue)} ₽${Number(h.plan) > 0 ? ` (${fmtPct(h.otbPctPlan || h.pctPlan)} плана)` : ' (план не задан)'}`,
       `Свободно на остаток: ${fmtNum(h.futureFreeNights || 0)} НН`,
       ``
     ];
@@ -358,7 +362,11 @@
     }
 
     lines.push(`Дозагрузка в прогнозе (коэф. ${ff}): ${fmtNum(extraNights)} НН ≈ ${fmtNum(extraRev)} ₽`);
-    lines.push(`ИТОГОВЫЙ ПРОГНОЗ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (${fmtPct(h.forecastPctPlan || h.pctPlan)} плана)`);
+    if (Number(h.plan) > 0) {
+      lines.push(`ИТОГОВЫЙ ПРОГНОЗ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (${fmtPct(h.forecastPctPlan || h.pctPlan)} плана)`);
+    } else {
+      lines.push(`ИТОГОВЫЙ ПРОГНОЗ ВЫРУЧКИ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (план не задан)`);
+    }
 
     return lines.join('\n');
   }
@@ -367,6 +375,7 @@
     const d = currentData;
     const t = d.total;
 
+    const hasTotalPlan = Number(t.plan) > 0;
     const totFcPct = t.forecastPctPlan !== undefined ? t.forecastPctPlan : t.pctPlan;
     const totFcRev = t.forecastRevenue !== undefined ? t.forecastRevenue : t.revenue;
 
@@ -377,22 +386,39 @@
         : '');
     document.getElementById('updatedInfo').textContent = 'Синхронизировано: ' + (d.updatedAt || '—');
 
+    const planKpiHtml = hasTotalPlan
+      ? `
+        <div class="kpi kpi-highlight">
+          <div class="label">Выполнение плана (факт)</div>
+          <div class="value"><span class="badge ${pctBadgeClass(t.pctPlan)}" style="font-size:17px;padding:4px 10px;">${fmtPct(t.pctPlan)}</span></div>
+          <div class="sub">Отклонение: ${fmtNum(t.revenue - t.plan)} ₽</div>
+        </div>
+        <div class="kpi kpi-forecast">
+          <div class="label">Прогноз выполнения</div>
+          <div class="value"><span class="badge badge-forecast" style="font-size:17px;padding:4px 10px;">${fmtPct(totFcPct)}</span></div>
+          <div class="sub">Прогноз: ${fmtNum(totFcRev)} ₽</div>
+        </div>
+      `
+      : `
+        <div class="kpi kpi-highlight">
+          <div class="label">План на месяц</div>
+          <div class="value"><span class="badge badge-na" style="font-size:17px;padding:4px 10px;">—</span></div>
+          <div class="sub">План пока не задан</div>
+        </div>
+        <div class="kpi kpi-forecast">
+          <div class="label">Прогноз выручки</div>
+          <div class="value">${fmtNum(totFcRev)} ₽</div>
+          <div class="sub">Следим за выручкой без % плана</div>
+        </div>
+      `;
+
     document.getElementById('kpiGrid').innerHTML = `
       <div class="kpi">
         <div class="label">Общая выручка</div>
         <div class="value">${fmtNum(t.revenue)} ₽</div>
-        <div class="sub">План: ${fmtNum(t.plan)} ₽</div>
+        <div class="sub">${hasTotalPlan ? 'План: ' + fmtNum(t.plan) + ' ₽' : 'Факт + брони (OTB)'}</div>
       </div>
-      <div class="kpi kpi-highlight">
-        <div class="label">Выполнение плана (факт)</div>
-        <div class="value"><span class="badge ${pctBadgeClass(t.pctPlan)}" style="font-size:17px;padding:4px 10px;">${fmtPct(t.pctPlan)}</span></div>
-        <div class="sub">Отклонение: ${fmtNum(t.revenue - t.plan)} ₽</div>
-      </div>
-      <div class="kpi kpi-forecast">
-        <div class="label">Прогноз выполнения</div>
-        <div class="value"><span class="badge badge-forecast" style="font-size:17px;padding:4px 10px;">${fmtPct(totFcPct)}</span></div>
-        <div class="sub">Прогноз: ${fmtNum(totFcRev)} ₽</div>
-      </div>
+      ${planKpiHtml}
       <div class="kpi">
         <div class="label">Общий ADR</div>
         <div class="value">${fmtNum(t.adr)} ₽</div>
@@ -421,12 +447,21 @@
     d.hotels.forEach(h => {
       const tr = document.createElement('tr');
       const hasRev2025 = Number(h.rev2025) > 0;
+      const hasPlan = Number(h.plan) > 0;
       const yoyStr = hasRev2025 ? ((h.yoy >= 0 ? '+' : '') + fmtPct(h.yoy)) : '—';
       const statusHtml = h.status && h.status !== 'OK'
         ? `<span class="status-warn ${h.ok ? '' : 'status-err'}">${h.status}</span>` : '';
 
       const fcPct = h.forecastPctPlan !== undefined ? h.forecastPctPlan : h.pctPlan;
       const fcTip = forecastTooltip(h, d).replace(/"/g, '&quot;');
+
+      const pctPlanHtml = hasPlan
+        ? `<span class="badge ${pctBadgeClass(h.pctPlan)}">${fmtPct(h.pctPlan)}</span>`
+        : `<span class="badge badge-na">—</span>`;
+
+      const forecastHtml = hasPlan
+        ? `<span class="badge badge-forecast" title="${fcTip}">${fmtPct(fcPct)}</span>`
+        : `<span class="badge badge-forecast" title="${fcTip}">—</span>`;
 
       tr.innerHTML = `
         <td>${h.name}${statusHtml}</td>
@@ -438,9 +473,9 @@
         <td>${fmtNum(h.adr)}</td>
         <td>${fmtNum(h.revpar)}</td>
         <td><b>${fmtNum(h.revenue)}</b></td>
-        <td>${fmtNum(h.plan)}</td>
-        <td><span class="badge ${pctBadgeClass(h.pctPlan)}">${fmtPct(h.pctPlan)}</span></td>
-        <td><span class="badge badge-forecast" title="${fcTip}">${fmtPct(fcPct)}</span></td>
+        <td>${hasPlan ? fmtNum(h.plan) : '—'}</td>
+        <td>${pctPlanHtml}</td>
+        <td>${forecastHtml}</td>
         <td>${hasRev2025 ? fmtNum(h.rev2025) : '—'}</td>
         <td style="color:${hasRev2025 ? (h.yoy >= 0 ? 'var(--green-text)' : 'var(--red-text)') : 'var(--muted)'};font-weight:600;">${yoyStr}</td>
       `;
@@ -452,8 +487,10 @@
     trTotal.innerHTML = `
       <td>ИТОГО</td><td>${d.daysInMonth}</td><td>${fmtNum(t.rooms)}</td><td>${fmtNum(t.availableNights)}</td>
       <td>${fmtPct(t.occupancy)}</td><td>${fmtNum(t.soldNights)}</td><td>${fmtNum(t.adr)}</td><td>${fmtNum(t.revpar)}</td>
-      <td>${fmtNum(t.revenue)}</td><td>${fmtNum(t.plan)}</td><td>${fmtPct(t.pctPlan)}</td>
-      <td>${fmtPct(totFcPct)}</td>
+      <td>${fmtNum(t.revenue)}</td>
+      <td>${hasTotalPlan ? fmtNum(t.plan) : '—'}</td>
+      <td>${hasTotalPlan ? fmtPct(t.pctPlan) : '—'}</td>
+      <td>${hasTotalPlan ? fmtPct(totFcPct) : '—'}</td>
       <td>${t.rev2025 ? fmtNum(t.rev2025) : '—'}</td>
       <td>${t.rev2025 ? ((t.yoy >= 0 ? '+' : '') + fmtPct(t.yoy)) : '—'}</td>
     `;
