@@ -29,9 +29,7 @@
       --cyan-text: #38bdf8;
       --cyan-bg: rgba(56, 189, 248, 0.14);
     }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
@@ -42,225 +40,187 @@
       font-size: 14px;
       min-height: 100vh;
     }
-
     header {
       background: rgba(19, 23, 32, 0.94);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
       padding: 10px 24px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; position: sticky; top: 0; z-index: 20;
     }
-
     .brand { display: flex; align-items: center; gap: 14px; }
-
     .brand-icon {
-      width: 40px;
-      height: 46px;
-      border-radius: 8px;
-      background: #222222;
-      border: 1px solid rgba(212, 160, 23, 0.4);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      width: 40px; height: 46px; border-radius: 8px; background: #222222;
+      border: 1px solid rgba(212, 160, 23, 0.4); overflow: hidden;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
     }
-
-    .brand-icon img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .brand-title {
-      margin: 0; font-size: 17px; font-weight: 700;
-      color: var(--text-bright); letter-spacing: 0.2px; line-height: 1.2;
-    }
+    .brand-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .brand-title { margin: 0; font-size: 17px; font-weight: 700; color: var(--text-bright); letter-spacing: 0.2px; line-height: 1.2; }
     .brand-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
     .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .controls label { color: var(--muted); font-size: 13px; }
-
     select, button {
-      padding: 8px 14px; border-radius: 7px;
-      border: 1px solid var(--border-light);
-      background: #1a202c; color: var(--text);
-      font-size: 13px; cursor: pointer;
+      padding: 8px 14px; border-radius: 7px; border: 1px solid var(--border-light);
+      background: #1a202c; color: var(--text); font-size: 13px; cursor: pointer;
       transition: border-color 0.15s, background 0.15s, color 0.15s;
     }
     select:hover, select:focus { outline: none; border-color: var(--gold); }
-
-    button.primary {
-      background: var(--gold-bg);
-      border-color: var(--gold);
-      color: var(--gold-bright);
-      font-weight: 600;
-    }
+    button.primary { background: var(--gold-bg); border-color: var(--gold); color: var(--gold-bright); font-weight: 600; }
     button.primary:hover { background: rgba(212, 160, 23, 0.22); }
+    button.secondary { background: #1a202c; }
+    button:disabled { opacity: 0.5; cursor: default; }
 
     .container { max-width: 1600px; margin: 0 auto; padding: 16px 24px 30px; }
-
     .meta-bar {
-      display: flex; justify-content: space-between; flex-wrap: wrap;
-      gap: 8px; color: var(--muted); margin-bottom: 12px; font-size: 13px;
-      min-height: 18px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      color: var(--muted); margin-bottom: 12px; font-size: 13px; min-height: 18px;
     }
     .meta-bar b { color: var(--text); font-weight: 600; }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-      gap: 14px; margin-bottom: 16px;
-    }
-
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin-bottom: 16px; }
     .kpi {
-      background: var(--bg-card); border-radius: 10px;
-      padding: 14px 18px; border: 1px solid var(--border);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      background: var(--bg-card); border-radius: 10px; padding: 14px 18px;
+      border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     }
+    .kpi.kpi-highlight { border-color: rgba(212, 160, 23, 0.65); box-shadow: 0 0 0 1px rgba(212, 160, 23, 0.18), 0 4px 14px rgba(0, 0, 0, 0.3); }
+    .kpi.kpi-forecast { border-color: rgba(56, 189, 248, 0.55); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.15), 0 4px 14px rgba(0, 0, 0, 0.3); }
+    .kpi .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; font-weight: 600; }
+    .kpi .value { font-size: 21px; font-weight: 700; color: var(--text-bright); font-variant-numeric: tabular-nums; }
+    .kpi .sub { font-size: 12px; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
 
-    .kpi.kpi-highlight {
-      border-color: rgba(212, 160, 23, 0.65);
-      box-shadow: 0 0 0 1px rgba(212, 160, 23, 0.18), 0 4px 14px rgba(0, 0, 0, 0.3);
+    /* Панели графиков */
+    .panel {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 18px; margin-bottom: 16px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     }
+    .panel-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.5px; margin-bottom: 10px;
+    }
+    .chart-box { position: relative; height: 260px; }
+    .chart-empty { color: var(--muted); font-size: 13px; padding: 40px 0; text-align: center; }
 
-    .kpi.kpi-forecast {
-      border-color: rgba(56, 189, 248, 0.55);
-      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.15), 0 4px 14px rgba(0, 0, 0, 0.3);
+    .heatmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 5px; }
+    .heat-cell {
+      height: 42px; border-radius: 6px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; font-size: 11px; color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.06); cursor: default; line-height: 1.15;
     }
-
-    .kpi .label {
-      color: var(--muted); font-size: 11px; text-transform: uppercase;
-      letter-spacing: 0.6px; margin-bottom: 6px; font-weight: 600;
-    }
-    .kpi .value {
-      font-size: 21px; font-weight: 700; color: var(--text-bright);
-      font-variant-numeric: tabular-nums;
-    }
-    .kpi .sub {
-      font-size: 12px; margin-top: 4px; color: var(--muted);
-      font-variant-numeric: tabular-nums; line-height: 1.35;
-    }
+    .heat-cell .d { font-size: 10px; opacity: 0.7; }
+    .heat-cell.future { border-style: dashed; border-color: rgba(255, 255, 255, 0.22); }
+    .heat-legend { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; flex-wrap: wrap; }
+    .heat-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 
     .table-wrap {
-      background: #131720;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      overflow: auto;
-      max-height: calc(100vh - 245px);
-      min-height: 320px;
+      background: #131720; border-radius: 10px; border: 1px solid var(--border);
+      overflow: auto; max-height: calc(100vh - 245px); min-height: 320px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-      scrollbar-width: none;
-      -ms-overflow-style: none;
+      scrollbar-width: none; -ms-overflow-style: none;
     }
-    .table-wrap::-webkit-scrollbar {
-      display: none;
-    }
-
+    .table-wrap::-webkit-scrollbar { display: none; }
     table { width: 100%; border-collapse: collapse; min-width: 1320px; }
-
     th, td {
       padding: 11px 12px; border-bottom: 1px solid var(--border);
-      text-align: right; white-space: nowrap;
-      font-variant-numeric: tabular-nums;
+      text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
     }
-
     th {
-      background: var(--bg-table-head);
-      font-size: 11px;
-      text-transform: uppercase;
-      color: var(--muted);
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      border-bottom: 1px solid var(--border-light);
-      box-shadow: inset 0 -1px 0 var(--border-light);
+      background: var(--bg-table-head); font-size: 11px; text-transform: uppercase; color: var(--muted);
+      position: sticky; top: 0; z-index: 5; font-weight: 700; letter-spacing: 0.4px;
+      border-bottom: 1px solid var(--border-light); box-shadow: inset 0 -1px 0 var(--border-light);
     }
-
     th:first-child, td:first-child {
-      text-align: left;
-      position: sticky;
-      left: 0;
-      background: #131720;
-      z-index: 2;
-      font-weight: 600;
-      color: var(--text-bright);
+      text-align: left; position: sticky; left: 0; background: #131720; z-index: 2;
+      font-weight: 600; color: var(--text-bright);
     }
-
-    th:first-child {
-      background: var(--bg-table-head);
-      z-index: 6;
-    }
-
+    th:first-child { background: var(--bg-table-head); z-index: 6; }
     tbody tr:hover td { background: var(--bg-row-hover); }
     tbody tr:hover td:first-child { background: var(--bg-row-hover); }
     tbody tr:last-child td { border-bottom: none; }
-
     tr.total-row td {
-      background: rgba(212, 160, 23, 0.14) !important;
-      font-weight: 700;
-      border-top: 2px solid var(--gold);
-      border-bottom: 2px solid var(--gold);
-      color: var(--gold-bright);
+      background: rgba(212, 160, 23, 0.14) !important; font-weight: 700;
+      border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold); color: var(--gold-bright);
     }
-    tr.total-row td:first-child {
-      background: rgba(212, 160, 23, 0.18) !important;
-      color: var(--gold-bright);
-    }
-
+    tr.total-row td:first-child { background: rgba(212, 160, 23, 0.18) !important; color: var(--gold-bright); }
     .badge {
-      display: inline-block; padding: 3px 9px; border-radius: 999px;
-      font-weight: 700; font-size: 12px; border: 1px solid transparent;
-      cursor: default;
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-weight: 700;
+      font-size: 12px; border: 1px solid transparent; cursor: default;
     }
     .badge-green { background: var(--green-bg); color: var(--green-text); border-color: rgba(34, 197, 94, 0.3); }
     .badge-yellow { background: var(--yellow-bg); color: var(--yellow-text); border-color: rgba(234, 179, 8, 0.35); }
     .badge-orange { background: var(--orange-bg); color: var(--orange-text); border-color: rgba(249, 115, 22, 0.35); }
     .badge-red { background: var(--red-bg); color: var(--red-text); border-color: rgba(239, 68, 68, 0.35); }
-    .badge-forecast {
-      background: var(--cyan-bg); color: var(--cyan-text);
-      border-color: rgba(56, 189, 248, 0.4);
-    }
-    .badge-na {
-      background: rgba(148, 163, 184, 0.12); color: #cbd5e1;
-      border-color: rgba(148, 163, 184, 0.3);
-    }
-
-    .status-warn {
-      color: var(--orange-text); font-size: 11px; display: block;
-      white-space: normal; max-width: 200px; margin-left: auto; font-weight: 400;
-    }
+    .badge-forecast { background: var(--cyan-bg); color: var(--cyan-text); border-color: rgba(56, 189, 248, 0.4); }
+    .badge-na { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.3); }
+    .status-warn { color: var(--orange-text); font-size: 11px; display: block; white-space: normal; max-width: 200px; margin-left: auto; font-weight: 400; }
     .status-err { color: var(--red-text); }
+
+    /* Модалка настроек */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 8, 14, 0.78); z-index: 60;
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #121722; border: 1px solid var(--border-light); border-radius: 12px;
+      width: 100%; max-width: 1250px; max-height: 92vh; display: flex; flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0,0,0,.55);
+    }
+    .modal-header {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .modal-header h2 { margin: 0; font-size: 16px; color: var(--text-bright); }
+    .modal-body { padding: 14px 18px; overflow: auto; }
+    .modal-footer {
+      padding: 12px 18px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .settings-toolbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      margin-bottom: 10px; font-size: 13px; color: var(--muted);
+    }
+    .settings-toolbar b { color: var(--text-bright); }
+    .settings-table-wrap { overflow: auto; max-height: 52vh; border: 1px solid var(--border); border-radius: 8px; }
+    .settings-table { width: 100%; border-collapse: collapse; min-width: 1050px; }
+    .settings-table th {
+      position: sticky; top: 0; background: var(--bg-table-head); font-size: 10.5px;
+      text-transform: uppercase; color: var(--muted); padding: 8px 6px; z-index: 2;
+    }
+    .settings-table td { padding: 6px; border-bottom: 1px solid var(--border); text-align: right; }
+    .settings-table td:first-child { text-align: left; font-weight: 600; color: var(--text-bright); }
+    .settings-table input[type="number"], .settings-table input[type="text"] {
+      width: 100%; padding: 6px 7px; border-radius: 5px; border: 1px solid #2b3547;
+      background: #0f141e; color: var(--text); font-size: 12.5px; text-align: right;
+    }
+    .settings-table td:first-child input { text-align: left; }
+    .settings-table input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+    .btn-add {
+      background: rgba(56, 189, 248, 0.12); color: var(--cyan-text);
+      border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 12px; border-radius: 6px;
+      cursor: pointer; font-weight: 600;
+    }
+    .btn-danger {
+      background: rgba(239,68,68,.12); color: var(--red-text);
+      border: 1px solid rgba(239,68,68,.35); padding: 5px 8px; border-radius: 5px; cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
 <header>
   <div class="brand">
-    <div class="brand-icon">
-      <img src="./logo.png" alt="Сеть отелей Номера" />
-    </div>
+    <div class="brand-icon"><img src="./logo.png" alt="Сеть отелей Номера"></div>
     <div>
       <h1 class="brand-title">Сеть отелей Номера</h1>
       <div class="brand-sub">Итоги по отелям</div>
     </div>
   </div>
-
   <div class="controls">
     <label for="monthSelect">Месяц:</label>
     <select id="monthSelect"></select>
     <button class="primary" onclick="loadSelectedMonth(true)">🔄 Обновить экран</button>
+    <button class="secondary" onclick="openSettings()">⚙️ Настройки</button>
   </div>
 </header>
 
@@ -271,6 +231,27 @@
   </div>
 
   <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span>Динамика месяца: факт / план / OTB / прогноз (накопительно)</span>
+    </div>
+    <div class="chart-box" id="chartBox"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span>Загрузка по дням месяца</span>
+      <span class="heat-legend">
+        <span><i class="heat-dot" style="background:#1e293b"></i>&lt;35%</span>
+        <span><i class="heat-dot" style="background:#713f12"></i>35–55%</span>
+        <span><i class="heat-dot" style="background:#166534"></i>55–75%</span>
+        <span><i class="heat-dot" style="background:#15803d"></i>&gt;75%</span>
+        <span style="opacity:.7;">(пунктир — будущие дни)</span>
+      </span>
+    </div>
+    <div class="heatmap" id="heatmap"></div>
+  </div>
 
   <div class="table-wrap">
     <table>
@@ -288,11 +269,95 @@
   </div>
 </div>
 
+<!-- Модалка настроек -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Планы и параметры отелей</h2>
+      <button class="secondary" onclick="closeSettings()">✕ Закрыть</button>
+    </div>
+    <div class="modal-body">
+      <div id="tokenBox" style="display:none; margin-bottom:14px;">
+        <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">
+          Для сохранения изменений нужен GitHub Fine-grained token
+          (права: <b>Contents — Read and write</b>, <b>Actions — Read and write</b>)
+          для репозитория <b id="ghRepoTxt"></b>. Токен хранится только в этом браузере.
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="password" id="ghTokenInput" placeholder="github_pat_... или ghp_..."
+                 style="flex:1; min-width:240px; padding:8px 10px; border-radius:6px; border:1px solid var(--border-light); background:#10151f; color:var(--text);">
+          <button class="primary" onclick="saveTokenAndLoad()">Сохранить токен</button>
+        </div>
+        <div id="tokenStatus" style="font-size:12px; color:var(--red-text); margin-top:6px;"></div>
+      </div>
+
+      <div id="settingsMain" style="display:none;">
+        <div class="settings-toolbar">
+          <div>Месяц: <b id="settingsMonthLabel"></b></div>
+          <div style="display:flex; gap:8px;">
+            <button class="secondary" onclick="reloadSettingsCfg()">Перечитать hotels.json</button>
+          </div>
+        </div>
+        <div class="settings-table-wrap">
+          <table class="settings-table">
+            <thead>
+              <tr>
+                <th style="width:200px;">Объект</th>
+                <th style="width:40px;">Вкл</th>
+                <th style="width:70px;">Номеров</th>
+                <th style="width:100px;">План</th>
+                <th style="width:100px;">Rev 2025</th>
+                <th style="width:85px;">Мин. цена</th>
+                <th style="width:95px;">LM factor</th>
+                <th style="width:90px;">Forecast factor</th>
+                <th style="width:90px;">PreMonth fill</th>
+                <th style="width:40px;"></th>
+              </tr>
+            </thead>
+            <tbody id="settingsTbody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button class="btn-add" onclick="addSettingRow()">+ Добавить отель</button>
+          <span style="font-size:12px; color:var(--muted);">
+            Пустые поля «Мин. цена / коэффициенты» = значения по умолчанию.
+          </span>
+        </div>
+      </div>
+      <div id="settingsStatus" style="margin-top:12px; font-size:13px;"></div>
+    </div>
+    <div class="modal-footer">
+      <span style="font-size:12px; color:var(--muted);">
+        Сохранение запишет <b>hotels.json</b> в репозиторий и запустит синхронизацию.
+      </span>
+      <div style="display:flex; gap:10px;">
+        <button class="secondary" onclick="closeSettings()">Отмена</button>
+        <button class="primary" id="btnSaveSettings" onclick="saveSettingsCfg()" style="display:none;">💾 Сохранить и синхронизировать</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
+  /* ==================== КОНФИГУРАЦИЯ GITHUB ==================== */
+  const GH_OWNER = 'dexart2708-hash';
+  const GH_REPO = 'hotel-reports';
+  const GH_BRANCH = 'main';
+  const SYNC_WORKFLOW = 'sync.yml';
+  const TOKEN_KEY = 'gh_pat';
+  /* =========================================================== */
+
   const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
   let currentData = null;
   const monthCache = {};
   let allMonthsList = [];
+  let cumChart = null;
+
+  let settingsCfg = null;
+  let settingsSha = null;
+  let settingsMonthKey = null;
+  let settingsRows = [];
 
   function prettyMonth(m) {
     const [y, mo] = m.split('-');
@@ -300,6 +365,7 @@
   }
   function fmtNum(v){return Number(v||0).toLocaleString('ru-RU',{maximumFractionDigits:0});}
   function fmtPct(v){return (Number(v||0)*100).toFixed(0)+'%';}
+  function fmtCompact(v){ return new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1}).format(Number(v||0)); }
   function pctBadgeClass(v){
     const p = Number(v||0)*100;
     if(p<65)return'badge-red';
@@ -308,13 +374,10 @@
     return'badge-green';
   }
 
+  /* ==================== ЗАГРУЗКА ДАННЫХ ==================== */
   async function fetchMonthJson(month, forceRefresh) {
-    if (!forceRefresh && monthCache[month]) {
-      return monthCache[month];
-    }
-    const url = forceRefresh
-      ? `./data/${month}.json?t=${Date.now()}`
-      : `./data/${month}.json`;
+    if (!forceRefresh && monthCache[month]) return monthCache[month];
+    const url = forceRefresh ? `./data/${month}.json?t=${Date.now()}` : `./data/${month}.json`;
     const opts = forceRefresh ? { cache: 'no-store' } : { cache: 'default' };
     const resp = await fetch(url, opts);
     if (!resp.ok) throw new Error('Нет данных за ' + month);
@@ -326,14 +389,11 @@
   function prefetchOtherMonths(loadedMonth) {
     const pending = allMonthsList.filter(m => m !== loadedMonth && !monthCache[m]);
     if (!pending.length) return;
-
     let i = 0;
     function next() {
       if (i >= pending.length) return;
       const m = pending[i++];
-      fetchMonthJson(m, false)
-        .catch(() => {})
-        .finally(() => setTimeout(next, 80));
+      fetchMonthJson(m, false).catch(() => {}).finally(() => setTimeout(next, 80));
     }
     setTimeout(next, 300);
   }
@@ -357,14 +417,11 @@
       if (months.length) {
         const now = new Date();
         const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-
-        if (months.includes(curMonth)) {
-          select.value = curMonth;
-        } else {
+        if (months.includes(curMonth)) select.value = curMonth;
+        else {
           const pastOrEqual = months.filter(m => m <= curMonth).sort().reverse();
           select.value = pastOrEqual.length ? pastOrEqual[0] : months[0];
         }
-
         await loadSelectedMonth(false);
         prefetchOtherMonths(select.value);
       } else {
@@ -384,22 +441,19 @@
       render();
       return;
     }
-
     if (forceRefresh) {
       document.getElementById('metaInfo').textContent = 'Обновление...';
     }
-
     try {
       currentData = await fetchMonthJson(month, forceRefresh);
       render();
-      if (forceRefresh) {
-        prefetchOtherMonths(month);
-      }
+      if (forceRefresh) prefetchOtherMonths(month);
     } catch (e) {
       document.getElementById('metaInfo').textContent = 'Ошибка: ' + e.message;
     }
   }
 
+  /* ==================== ПРОГНОЗ TOOLTIP ==================== */
   function forecastTooltip(h, d) {
     const futureAdr = h.futureAdr !== undefined ? h.futureAdr : h.adr;
     const extraNights = h.extraNights !== undefined ? h.extraNights : 0;
@@ -423,26 +477,21 @@
       `Свободно на остаток: ${fmtNum(h.futureFreeNights || 0)} НН`,
       ``
     ];
-
     if (historyDays > 0) {
       lines.push(`— СКОРОСТЬ БРОНЕЙ (PICKUP за ${historyDays} дн.) —`);
       lines.push(`Прирост: +${fmtNum(pickupPerDay)} НН/день`);
-      if (pickupAdr > 0) {
-        lines.push(`Средний ADR новых броней: ${fmtNum(pickupAdr)} ₽`);
-      }
+      if (pickupAdr > 0) lines.push(`Средний ADR новых броней: ${fmtNum(pickupAdr)} ₽`);
       lines.push(`Ожидаемая дозагрузка (pickup): ${fmtNum(pickupExtra)} НН`);
     } else {
       lines.push(`— PICKUP —`);
       lines.push(`История ещё не накоплена (появится через 1–7 дней)`);
     }
-
     lines.push(`— ТЕМП ЗАГРУЗКИ (PACE) —`);
     lines.push(`Темп за прошедшие дни: ${fmtPct(pace)}`);
     lines.push(`Ожидаемая дозагрузка (pace): ${fmtNum(paceExtra)} НН`);
     lines.push(``);
     lines.push(`— ЦЕНА И ИТОГ —`);
     lines.push(`ADR забронированного остатка: ${fmtNum(futureAdr)} ₽`);
-
     if (pickupAdr > 0 && historyDays > 0) {
       const minLine = minPrice > 0 ? `, порог ${fmtNum(minPrice)} ₽` : '';
       lines.push(`Цена дозагрузки (по pickup-ADR${minLine}): ${fmtNum(lmAdr)} ₽`);
@@ -450,17 +499,166 @@
       const minLine = minPrice > 0 ? `, но не ниже ${fmtNum(minPrice)} ₽` : '';
       lines.push(`Цена дозагрузки (скидка ${discountPct}%${minLine}): ${fmtNum(lmAdr)} ₽`);
     }
-
     lines.push(`Дозагрузка в прогнозе (коэф. ${ff}): ${fmtNum(extraNights)} НН ≈ ${fmtNum(extraRev)} ₽`);
     if (Number(h.plan) > 0) {
       lines.push(`ИТОГОВЫЙ ПРОГНОЗ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (${fmtPct(h.forecastPctPlan || h.pctPlan)} плана)`);
     } else {
       lines.push(`ИТОГОВЫЙ ПРОГНОЗ ВЫРУЧКИ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (план не задан)`);
     }
-
     return lines.join('\n');
   }
 
+  /* ==================== ГРАФИК ==================== */
+  function renderChart(d) {
+    const box = document.getElementById('chartBox');
+    if (!d.daily || !d.daily.length) {
+      if (cumChart) { cumChart.destroy(); cumChart = null; }
+      box.innerHTML = '<div class="chart-empty">Дневная статистика появится после следующей синхронизации</div>';
+      return;
+    }
+    box.innerHTML = '<canvas id="cumChart"></canvas>';
+    const ctx = document.getElementById('cumChart').getContext('2d');
+    if (cumChart) cumChart.destroy();
+
+    const days = d.daily;
+    const N = days.length;
+    const labels = days.map(x => String(x.day));
+
+    const cumOTB = [];
+    const cumFact = [];
+    const cumPlan = [];
+    let otbS = 0, factS = 0;
+
+    days.forEach((x, i) => {
+      otbS += Number(x.revenue || 0);
+      cumOTB.push(otbS);
+      if (x.isPast) {
+        factS += Number(x.revenue || 0);
+        cumFact.push(factS);
+      } else {
+        cumFact.push(null);
+      }
+      cumPlan.push(d.total.plan ? d.total.plan * (i + 1) / N : null);
+    });
+
+    const fcArr = new Array(N).fill(null);
+    const forecastTotal = Number(d.total.forecastRevenue || d.total.revenue || 0);
+    let startIdx = d.factDay > 0 ? d.factDay - 1 : 0;
+    if (startIdx < 0) startIdx = 0;
+    if (startIdx >= N) startIdx = N - 1;
+    const startVal = d.factDay > 0 ? cumOTB[startIdx] : (cumOTB[0] || 0);
+    for (let i = startIdx; i < N; i++) {
+      if (i === startIdx) fcArr[i] = startVal;
+      else if (i === N - 1) fcArr[i] = forecastTotal;
+      else {
+        const ratio = (i - startIdx) / Math.max(1, (N - 1 - startIdx));
+        fcArr[i] = startVal + (forecastTotal - startVal) * ratio;
+      }
+    }
+
+    const datasets = [];
+    if (d.total.plan) {
+      datasets.push({
+        label: 'План (накопл.)',
+        data: cumPlan,
+        borderColor: '#94a3b8',
+        backgroundColor: 'transparent',
+        borderDash: [6, 5],
+        borderWidth: 1.6,
+        pointRadius: 0,
+        tension: 0.15
+      });
+    }
+    datasets.push({
+      label: 'OTB (факт + брони)',
+      data: cumOTB,
+      borderColor: '#38bdf8',
+      backgroundColor: 'rgba(56,189,248,0.08)',
+      borderWidth: 2.2,
+      pointRadius: 0,
+      fill: true,
+      tension: 0.15
+    });
+    datasets.push({
+      label: 'Факт',
+      data: cumFact,
+      borderColor: '#4ade80',
+      backgroundColor: 'transparent',
+      borderWidth: 2.4,
+      pointRadius: 0,
+      tension: 0.15
+    });
+    datasets.push({
+      label: 'Прогноз',
+      data: fcArr,
+      borderColor: '#facc15',
+      backgroundColor: 'transparent',
+      borderDash: [5, 4],
+      borderWidth: 2.2,
+      pointRadius: 0,
+      tension: 0
+    });
+
+    cumChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: '#cbd5e1', boxWidth: 14, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              title: (items) => 'День ' + items[0].label,
+              label: (ctx) => ctx.parsed.y === null || ctx.parsed.y === undefined
+                ? ''
+                : `${ctx.dataset.label}: ${fmtNum(ctx.parsed.y)} ₽`
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: '#8b95a5', maxRotation: 0, autoSkip: true },
+            grid: { color: 'rgba(148,163,184,0.08)' }
+          },
+          y: {
+            ticks: { color: '#8b95a5', callback: v => fmtCompact(v) },
+            grid: { color: 'rgba(148,163,184,0.08)' }
+          }
+        }
+      }
+    });
+  }
+
+  /* ==================== HEATMAP ==================== */
+  function heatColor(occ) {
+    if (occ >= 0.75) return '#15803d';
+    if (occ >= 0.55) return '#166534';
+    if (occ >= 0.35) return '#713f12';
+    return '#1e293b';
+  }
+
+  function renderHeatmap(d) {
+    const el = document.getElementById('heatmap');
+    if (!d.daily || !d.daily.length) {
+      el.innerHTML = '<div class="chart-empty" style="grid-column:1/-1;">Дневная статистика появится после синхронизации</div>';
+      return;
+    }
+    const rooms = Number(d.total.rooms || 0);
+    el.innerHTML = d.daily.map(x => {
+      const occ = rooms > 0 ? (Number(x.nights || 0) / rooms) : 0;
+      const color = heatColor(occ);
+      const title = `${x.day} число\nЗагрузка: ${fmtPct(occ)}\nНомеро-ночей: ${fmtNum(x.nights)} / ${fmtNum(rooms)}\nВыручка: ${fmtNum(x.revenue)} ₽`;
+      const futureCls = x.isPast ? '' : ' future';
+      return `<div class="heat-cell${futureCls}" style="background:${color};" title="${title.replace(/"/g,'&quot;')}">
+        <span class="d">${x.day}</span>
+        <span>${(occ*100).toFixed(0)}%</span>
+      </div>`;
+    }).join('');
+  }
+
+  /* ==================== ОСНОВНОЙ РЕНДЕР ==================== */
   function render() {
     const d = currentData;
     const t = d.total;
@@ -540,11 +738,9 @@
 
       const fcPct = h.forecastPctPlan !== undefined ? h.forecastPctPlan : h.pctPlan;
       const fcTip = forecastTooltip(h, d).replace(/"/g, '&quot;');
-
       const pctPlanHtml = hasPlan
         ? `<span class="badge ${pctBadgeClass(h.pctPlan)}">${fmtPct(h.pctPlan)}</span>`
         : `<span class="badge badge-na">—</span>`;
-
       const forecastHtml = `<span class="badge badge-forecast" title="${fcTip}">${hasPlan ? fmtPct(fcPct) : '—'}</span>`;
 
       return `
@@ -579,10 +775,268 @@
         <td>${t.rev2025 ? ((t.yoy >= 0 ? '+' : '') + fmtPct(t.yoy)) : '—'}</td>
       </tr>
     `;
-
     document.getElementById('tableBody').innerHTML = rowsHtml + totalRowHtml;
+
+    renderChart(d);
+    renderHeatmap(d);
   }
 
+  /* ==================== РЕДАКТИРОВАНИЕ (GitHub API) ==================== */
+  function ghHeaders() {
+    const token = localStorage.getItem(TOKEN_KEY) || '';
+    return {
+      'Authorization': 'Bearer ' + token,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+  }
+  function b64ToUtf8(b64) {
+    const bin = atob(String(b64).replace(/\n/g, ''));
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+  function utf8ToB64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+
+  async function ghGetFile(path) {
+    const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}?ref=${GH_BRANCH}`;
+    const resp = await fetch(url, { headers: ghHeaders() });
+    if (!resp.ok) {
+      const txt = await resp.text();
+      throw new Error(`GitHub ${resp.status}: ${txt.slice(0, 160)}`);
+    }
+    const j = await resp.json();
+    return { text: b64ToUtf8(j.content), sha: j.sha };
+  }
+
+  async function ghPutFile(path, text, sha, message) {
+    const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}`;
+    const resp = await fetch(url, {
+      method: 'PUT',
+      headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message,
+        content: utf8ToB64(text),
+        sha,
+        branch: GH_BRANCH
+      })
+    });
+    if (!resp.ok) {
+      const txt = await resp.text();
+      throw new Error(`GitHub PUT ${resp.status}: ${txt.slice(0, 200)}`);
+    }
+    return resp.json();
+  }
+
+  async function ghDispatchWorkflow() {
+    const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${SYNC_WORKFLOW}/dispatches`;
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: GH_BRANCH })
+    });
+    if (!resp.ok) {
+      const txt = await resp.text();
+      throw new Error(`Workflow dispatch ${resp.status}: ${txt.slice(0, 200)}`);
+    }
+  }
+
+  function openSettings() {
+    document.getElementById('ghRepoTxt').textContent = `${GH_OWNER}/${GH_REPO}`;
+    document.getElementById('settingsStatus').textContent = '';
+    document.getElementById('settingsModal').classList.add('open');
+
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) {
+      document.getElementById('tokenBox').style.display = '';
+      document.getElementById('settingsMain').style.display = 'none';
+      document.getElementById('btnSaveSettings').style.display = 'none';
+      document.getElementById('ghTokenInput').value = '';
+      return;
+    }
+    document.getElementById('tokenBox').style.display = 'none';
+    loadSettingsCfg();
+  }
+
+  function closeSettings() {
+    document.getElementById('settingsModal').classList.remove('open');
+  }
+
+  async function saveTokenAndLoad() {
+    const val = (document.getElementById('ghTokenInput').value || '').trim();
+    const status = document.getElementById('tokenStatus');
+    if (!val) { status.textContent = 'Введите токен'; return; }
+    localStorage.setItem(TOKEN_KEY, val);
+    status.textContent = '';
+    try {
+      await loadSettingsCfg();
+      document.getElementById('tokenBox').style.display = 'none';
+    } catch (e) {
+      localStorage.removeItem(TOKEN_KEY);
+      status.textContent = 'Токен не подошёл: ' + e.message;
+    }
+  }
+
+  async function reloadSettingsCfg() {
+    await loadSettingsCfg();
+  }
+
+  async function loadSettingsCfg() {
+    const status = document.getElementById('settingsStatus');
+    status.textContent = 'Загружаю hotels.json из GitHub...';
+    status.style.color = 'var(--muted)';
+    try {
+      const { text, sha } = await ghGetFile('hotels.json');
+      settingsCfg = JSON.parse(text);
+      settingsSha = sha;
+      settingsMonthKey = document.getElementById('monthSelect').value;
+      if (!settingsCfg.months) settingsCfg.months = {};
+      if (!settingsCfg.months[settingsMonthKey]) settingsCfg.months[settingsMonthKey] = {};
+
+      settingsRows = buildSettingsRows(settingsCfg, settingsMonthKey);
+      document.getElementById('settingsMonthLabel').textContent = prettyMonth(settingsMonthKey);
+      document.getElementById('settingsMain').style.display = '';
+      document.getElementById('btnSaveSettings').style.display = '';
+      renderSettingsRows();
+      status.textContent = 'Данные загружены.';
+      status.style.color = 'var(--muted)';
+    } catch (e) {
+      status.textContent = 'Ошибка: ' + e.message;
+      status.style.color = 'var(--red-text)';
+      document.getElementById('tokenBox').style.display = '';
+      document.getElementById('settingsMain').style.display = 'none';
+      document.getElementById('btnSaveSettings').style.display = 'none';
+    }
+  }
+
+  function buildSettingsRows(cfg, monthKey) {
+    const monthMap = (cfg.months && cfg.months[monthKey]) || {};
+    const baseMap = {};
+    (cfg.hotels || []).forEach(h => { if (h && h.name) baseMap[h.name] = h; });
+
+    const names = [];
+    const seen = new Set();
+    Object.keys(baseMap).forEach(n => { if (!seen.has(n)) { seen.add(n); names.push(n); } });
+    Object.keys(monthMap).forEach(n => {
+      if (!n.startsWith('_') && !seen.has(n)) { seen.add(n); names.push(n); }
+    });
+
+    return names.map(name => {
+      const base = baseMap[name] || {};
+      const m = monthMap[name] || {};
+      const active = (base.active !== false) && (m.active !== false);
+      const pick = (key, def) => {
+        if (m[key] !== undefined && m[key] !== null && m[key] !== '') return m[key];
+        if (base[key] !== undefined && base[key] !== null && base[key] !== '') return base[key];
+        return def;
+      };
+      return {
+        name,
+        isBase: !!baseMap[name],
+        active,
+        rooms: pick('rooms', 0),
+        plan: pick('plan', 0),
+        rev2025: pick('rev2025', 0),
+        minPrice: pick('minPrice', ''),
+        lastMinuteAdrFactor: pick('lastMinuteAdrFactor', ''),
+        forecastFactor: pick('forecastFactor', ''),
+        preMonthFillRate: pick('preMonthFillRate', '')
+      };
+    });
+  }
+
+  function renderSettingsRows() {
+    const tbody = document.getElementById('settingsTbody');
+    tbody.innerHTML = settingsRows.map((r, i) => {
+      const nameCell = r.isBase
+        ? `<span>${r.name}</span>`
+        : `<input type="text" value="${String(r.name).replace(/"/g,'&quot;')}" oninput="updateSetting(${i},'name',this.value)">`;
+      return `
+        <tr>
+          <td>${nameCell}</td>
+          <td style="text-align:center;"><input type="checkbox" ${r.active ? 'checked' : ''} onchange="updateSetting(${i},'active',this.checked)"></td>
+          <td><input type="number" value="${r.rooms}" oninput="updateSetting(${i},'rooms',this.value)"></td>
+          <td><input type="number" value="${r.plan}" oninput="updateSetting(${i},'plan',this.value)"></td>
+          <td><input type="number" value="${r.rev2025}" oninput="updateSetting(${i},'rev2025',this.value)"></td>
+          <td><input type="number" value="${r.minPrice}" placeholder="—" oninput="updateSetting(${i},'minPrice',this.value)"></td>
+          <td><input type="number" step="0.05" value="${r.lastMinuteAdrFactor}" placeholder="0.8" oninput="updateSetting(${i},'lastMinuteAdrFactor',this.value)"></td>
+          <td><input type="number" step="0.05" value="${r.forecastFactor}" placeholder="0.925" oninput="updateSetting(${i},'forecastFactor',this.value)"></td>
+          <td><input type="number" step="0.05" value="${r.preMonthFillRate}" placeholder="0.5" oninput="updateSetting(${i},'preMonthFillRate',this.value)"></td>
+          <td>${r.isBase ? '' : `<button class="btn-danger" onclick="removeSettingRow(${i})">✕</button>`}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function updateSetting(i, field, val) {
+    if (!settingsRows[i]) return;
+    settingsRows[i][field] = val;
+  }
+  function addSettingRow() {
+    settingsRows.push({
+      name: '', isBase: false, active: true,
+      rooms: 10, plan: 0, rev2025: 0,
+      minPrice: '', lastMinuteAdrFactor: '', forecastFactor: '', preMonthFillRate: ''
+    });
+    renderSettingsRows();
+  }
+  function removeSettingRow(i) {
+    settingsRows.splice(i, 1);
+    renderSettingsRows();
+  }
+
+  async function saveSettingsCfg() {
+    const status = document.getElementById('settingsStatus');
+    const btn = document.getElementById('btnSaveSettings');
+    if (!settingsCfg || !settingsMonthKey) return;
+
+    const oldMonth = (settingsCfg.months[settingsMonthKey] || {});
+    const newMonth = {};
+    Object.keys(oldMonth).forEach(k => { if (k.startsWith('_')) newMonth[k] = oldMonth[k]; });
+
+    for (const r of settingsRows) {
+      const name = String(r.name || '').trim();
+      if (!name) continue;
+      const obj = {
+        rooms: Number(r.rooms) || 0,
+        plan: Number(r.plan) || 0,
+        rev2025: Number(r.rev2025) || 0
+      };
+      if (!r.active) obj.active = false;
+      if (r.minPrice !== '' && r.minPrice !== null && r.minPrice !== undefined) obj.minPrice = Number(r.minPrice);
+      if (r.lastMinuteAdrFactor !== '' && r.lastMinuteAdrFactor !== null && r.lastMinuteAdrFactor !== undefined) obj.lastMinuteAdrFactor = Number(r.lastMinuteAdrFactor);
+      if (r.forecastFactor !== '' && r.forecastFactor !== null && r.forecastFactor !== undefined) obj.forecastFactor = Number(r.forecastFactor);
+      if (r.preMonthFillRate !== '' && r.preMonthFillRate !== null && r.preMonthFillRate !== undefined) obj.preMonthFillRate = Number(r.preMonthFillRate);
+      newMonth[name] = obj;
+    }
+    settingsCfg.months[settingsMonthKey] = newMonth;
+
+    const text = JSON.stringify(settingsCfg, null, 2) + '\n';
+    btn.disabled = true;
+    status.style.color = 'var(--muted)';
+    status.textContent = 'Сохраняю hotels.json в GitHub...';
+
+    try {
+      const putRes = await ghPutFile('hotels.json', text, settingsSha, `Update plans/params for ${settingsMonthKey}`);
+      settingsSha = putRes.content && putRes.content.sha ? putRes.content.sha : settingsSha;
+      status.textContent = 'Файл сохранён. Запускаю синхронизацию...';
+      await ghDispatchWorkflow();
+      status.style.color = 'var(--green-text)';
+      status.textContent = 'Сохранено. Синхронизация запущена — через 1–2 минуты нажмите «Обновить экран».';
+      monthCache[settingsMonthKey] = null;
+    } catch (e) {
+      status.style.color = 'var(--red-text)';
+      status.textContent = 'Ошибка сохранения: ' + e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  /* ==================== СТАРТ ==================== */
   document.getElementById('monthSelect').addEventListener('change', () => loadSelectedMonth(false));
   initMonths();
 </script>
