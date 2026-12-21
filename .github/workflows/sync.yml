@@ -38,7 +38,8 @@ jobs:
         run: pip install requests openpyxl
 
       - name: Export Excel
-        run: python scripts/export_excel.py
+        run: |
+             python scripts/export_excel.py
              python scripts/export_pickup_excel.py
       - name: Commit updated data
         run: |
