@@ -469,4 +469,300 @@
            <div class="value"><span class="badge ${pctBadgeClass(t.pctPlan)}" style="font-size:17px;padding:4px 10px;">${fmtPct(t.pctPlan)}</span></div>
            <div class="sub">Отклонение: ${fmtNum(t.revenue - t.plan)} ₽</div></div>
          <div class="kpi kpi-forecast"><div class="label">Прогноз выполнения</div>
-           <div class="value"><span class="badge badge-forecast" style="font-size:17px
+           <div class="value"><span class="badge badge-forecast" style="font-size:17px;padding:4px 10px;">${fmtPct(totFcPct)}</span></div>
+           <div class="sub">Прогноз: ${fmtNum(totFcRev)} ₽</div></div>`
+      : `<div class="kpi kpi-highlight"><div class="label">План на месяц</div>
+           <div class="value"><span class="badge badge-na" style="font-size:17px;padding:4px 10px;">—</span></div>
+           <div class="sub">План пока не задан</div></div>
+         <div class="kpi kpi-forecast"><div class="label">Прогноз выручки</div>
+           <div class="value">${fmtNum(totFcRev)} ₽</div>
+           <div class="sub">Без % плана</div></div>`;
+
+    document.getElementById('kpiGrid').innerHTML = `
+      <div class="kpi"><div class="label">Общая выручка</div><div class="value">${fmtNum(t.revenue)} ₽</div>
+        <div class="sub">${hasTotalPlan ? 'План: ' + fmtNum(t.plan) + ' ₽' : 'Факт + брони (OTB)'}</div></div>
+      ${planKpi}
+      <div class="kpi"><div class="label">Общий ADR</div><div class="value">${fmtNum(t.adr)} ₽</div><div class="sub">RevPAR: ${fmtNum(t.revpar)} ₽</div></div>
+      <div class="kpi"><div class="label">Загрузка средняя</div><div class="value">${fmtPct(t.occupancy)}</div>
+        <div class="sub">${fmtNum(t.soldNights)} / ${fmtNum(t.availableNights)} НН</div></div>
+      <div class="kpi"><div class="label">Прирост к 2025</div>
+        <div class="value">${t.rev2025 ? ((t.yoy>=0?'+':'') + fmtPct(t.yoy)) : '—'}</div>
+        <div class="sub">2025: ${fmtNum(t.rev2025)} ₽</div></div>
+      <div class="kpi"><div class="label">Номерной фонд</div><div class="value">${fmtNum(t.rooms)}</div>
+        <div class="sub">Объектов: ${d.hotels.length}</div></div>
+    `;
+
+    const rowsHtml = d.hotels.map(h => {
+      const hasRev2025 = Number(h.rev2025) > 0, hasPlan = Number(h.plan) > 0;
+      const yoyStr = hasRev2025 ? ((h.yoy>=0?'+':'') + fmtPct(h.yoy)) : '—';
+      const statusHtml = h.status && h.status !== 'OK' ? `<span class="status-warn ${h.ok?'':'status-err'}">${h.status}</span>` : '';
+      const fcPct = h.forecastPctPlan !== undefined ? h.forecastPctPlan : h.pctPlan;
+      const fcTip = forecastTooltip(h, d).replace(/"/g,'&quot;');
+      return `<tr>
+        <td>${h.name}${statusHtml}</td><td>${d.daysInMonth}</td><td>${fmtNum(h.rooms)}</td><td>${fmtNum(h.availableNights)}</td>
+        <td>${fmtPct(h.occupancy)}</td><td>${fmtNum(h.soldNights)}</td><td>${fmtNum(h.adr)}</td><td>${fmtNum(h.revpar)}</td>
+        <td><b>${fmtNum(h.revenue)}</b></td><td>${hasPlan ? fmtNum(h.plan) : '—'}</td>
+        <td>${hasPlan ? `<span class="badge ${pctBadgeClass(h.pctPlan)}">${fmtPct(h.pctPlan)}</span>` : `<span class="badge badge-na">—</span>`}</td>
+        <td><span class="badge badge-forecast" title="${fcTip}">${hasPlan ? fmtPct(fcPct) : '—'}</span></td>
+        <td>${hasRev2025 ? fmtNum(h.rev2025) : '—'}</td>
+        <td style="color:${hasRev2025 ? (h.yoy>=0?'var(--green-text)':'var(--red-text)') : 'var(--muted)'};font-weight:600;">${yoyStr}</td>
+      </tr>`;
+    }).join('');
+
+    const totalRow = `<tr class="total-row">
+      <td>ИТОГО</td><td>${d.daysInMonth}</td><td>${fmtNum(t.rooms)}</td><td>${fmtNum(t.availableNights)}</td>
+      <td>${fmtPct(t.occupancy)}</td><td>${fmtNum(t.soldNights)}</td><td>${fmtNum(t.adr)}</td><td>${fmtNum(t.revpar)}</td>
+      <td>${fmtNum(t.revenue)}</td><td>${hasTotalPlan ? fmtNum(t.plan) : '—'}</td>
+      <td>${hasTotalPlan ? fmtPct(t.pctPlan) : '—'}</td><td>${hasTotalPlan ? fmtPct(totFcPct) : '—'}</td>
+      <td>${t.rev2025 ? fmtNum(t.rev2025) : '—'}</td>
+      <td>${t.rev2025 ? ((t.yoy>=0?'+':'') + fmtPct(t.yoy)) : '—'}</td>
+    </tr>`;
+
+    document.getElementById('tableBody').innerHTML = rowsHtml + totalRow;
+    renderHeatmap(d);
+  }
+
+  /* === ЭКСПОРТ В EXCEL (CSV с BOM) === */
+  function exportExcel() {
+    if (!currentData) return;
+    const d = currentData;
+    const rows = [];
+    rows.push([
+      'Объект','Дней в мес.','Номеров','НН доступных','Загрузка, %','НН проданы',
+      'Общий ADR','RevPar','Revenue','План','% плана, %','Прогноз плана, %','Revenue 2025','Прирост YoY, %'
+    ]);
+    d.hotels.forEach(h => {
+      rows.push([
+        h.name,
+        d.daysInMonth,
+        Math.round(h.rooms || 0),
+        Math.round(h.availableNights || 0),
+        ((h.occupancy || 0) * 100).toFixed(0),
+        Math.round(h.soldNights || 0),
+        Math.round(h.adr || 0),
+        Math.round(h.revpar || 0),
+        Math.round(h.revenue || 0),
+        Math.round(h.plan || 0),
+        Number(h.plan) > 0 ? ((h.pctPlan || 0) * 100).toFixed(0) : '',
+        Number(h.plan) > 0 ? (((h.forecastPctPlan || 0)) * 100).toFixed(0) : '',
+        Math.round(h.rev2025 || 0),
+        Number(h.rev2025) > 0 ? ((h.yoy || 0) * 100).toFixed(0) : ''
+      ]);
+    });
+    const t = d.total;
+    rows.push([
+      'ИТОГО', d.daysInMonth, Math.round(t.rooms||0), Math.round(t.availableNights||0),
+      ((t.occupancy||0)*100).toFixed(0), Math.round(t.soldNights||0),
+      Math.round(t.adr||0), Math.round(t.revpar||0), Math.round(t.revenue||0),
+      Math.round(t.plan||0), Number(t.plan)>0 ? ((t.pctPlan||0)*100).toFixed(0) : '',
+      Number(t.plan)>0 ? ((t.forecastPctPlan||0)*100).toFixed(0) : '',
+      Math.round(t.rev2025||0), Number(t.rev2025)>0 ? ((t.yoy||0)*100).toFixed(0) : ''
+    ]);
+
+    const csv = rows.map(r => r.map(v => {
+      const s = String(v ?? '');
+      return /[";\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+    }).join(';')).join('\r\n');
+
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `itogi_${d.month}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  /* === ЭКСПОРТ В PDF === */
+  function exportPdf() {
+    if (!currentData) return;
+    const el = document.querySelector('.container');
+    document.body.classList.add('exporting');
+    setTimeout(() => {
+      const opt = {
+        margin: 8,
+        filename: `itogi_${currentData.month}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+        pagebreak: { mode: ['css', 'legacy'] }
+      };
+      html2pdf().set(opt).from(el).save().finally(() => document.body.classList.remove('exporting'));
+    }, 100);
+  }
+
+  /* === НАСТРОЙКИ (GitHub API) === */
+  function ghHeaders() {
+    return {
+      'Authorization': 'Bearer ' + (localStorage.getItem(TOKEN_KEY) || ''),
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+  }
+  function b64ToUtf8(b64){ const bin=atob(String(b64).replace(/\n/g,'')); return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))); }
+  function utf8ToB64(str){ const bytes=new TextEncoder().encode(str); let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b)); return btoa(bin); }
+
+  async function ghGetFile(path) {
+    const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}?ref=${GH_BRANCH}`;
+    const resp = await fetch(url, { headers: ghHeaders() });
+    if (!resp.ok) throw new Error(`GitHub ${resp.status}: ${(await resp.text()).slice(0,150)}`);
+    const j = await resp.json();
+    return { text: b64ToUtf8(j.content), sha: j.sha };
+  }
+  async function ghPutFile(path, text, sha, message) {
+    const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}`;
+    const resp = await fetch(url, { method: 'PUT', headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, content: utf8ToB64(text), sha, branch: GH_BRANCH }) });
+    if (!resp.ok) throw new Error(`GitHub PUT ${resp.status}: ${(await resp.text()).slice(0,200)}`);
+    return resp.json();
+  }
+  async function ghDispatchWorkflow() {
+    const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${SYNC_WORKFLOW}/dispatches`;
+    const resp = await fetch(url, { method: 'POST', headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: GH_BRANCH }) });
+    if (!resp.ok) throw new Error(`Workflow dispatch ${resp.status}: ${(await resp.text()).slice(0,200)}`);
+  }
+
+  function openSettings() {
+    document.getElementById('ghRepoTxt').textContent = `${GH_OWNER}/${GH_REPO}`;
+    document.getElementById('settingsStatus').textContent = '';
+    document.getElementById('settingsModal').classList.add('open');
+    if (!localStorage.getItem(TOKEN_KEY)) {
+      document.getElementById('tokenBox').style.display = '';
+      document.getElementById('settingsMain').style.display = 'none';
+      document.getElementById('btnSaveSettings').style.display = 'none';
+      document.getElementById('ghTokenInput').value = '';
+      return;
+    }
+    document.getElementById('tokenBox').style.display = 'none';
+    loadSettingsCfg();
+  }
+  function closeSettings(){ document.getElementById('settingsModal').classList.remove('open'); }
+
+  async function saveTokenAndLoad() {
+    const val = (document.getElementById('ghTokenInput').value || '').trim();
+    const status = document.getElementById('tokenStatus');
+    if (!val) { status.textContent = 'Введите токен'; return; }
+    localStorage.setItem(TOKEN_KEY, val);
+    status.textContent = '';
+    try { await loadSettingsCfg(); document.getElementById('tokenBox').style.display = 'none'; }
+    catch (e) { localStorage.removeItem(TOKEN_KEY); status.textContent = 'Токен не подошёл: ' + e.message; }
+  }
+  async function reloadSettingsCfg(){ await loadSettingsCfg(); }
+
+  async function loadSettingsCfg() {
+    const status = document.getElementById('settingsStatus');
+    status.textContent = 'Загружаю hotels.json из GitHub...'; status.style.color = 'var(--muted)';
+    try {
+      const { text, sha } = await ghGetFile('hotels.json');
+      settingsCfg = JSON.parse(text); settingsSha = sha;
+      settingsMonthKey = document.getElementById('monthSelect').value;
+      if (!settingsCfg.months) settingsCfg.months = {};
+      if (!settingsCfg.months[settingsMonthKey]) settingsCfg.months[settingsMonthKey] = {};
+      settingsRows = buildSettingsRows(settingsCfg, settingsMonthKey);
+      document.getElementById('settingsMonthLabel').textContent = prettyMonth(settingsMonthKey);
+      document.getElementById('settingsMain').style.display = '';
+      document.getElementById('btnSaveSettings').style.display = '';
+      renderSettingsRows();
+      status.textContent = 'Данные загружены.'; status.style.color = 'var(--muted)';
+    } catch (e) {
+      status.textContent = 'Ошибка: ' + e.message; status.style.color = 'var(--red-text)';
+      document.getElementById('tokenBox').style.display = '';
+      document.getElementById('settingsMain').style.display = 'none';
+      document.getElementById('btnSaveSettings').style.display = 'none';
+    }
+  }
+
+  function buildSettingsRows(cfg, monthKey) {
+    const monthMap = (cfg.months && cfg.months[monthKey]) || {};
+    const baseMap = {};
+    (cfg.hotels || []).forEach(h => { if (h && h.name) baseMap[h.name] = h; });
+    const names = [], seen = new Set();
+    Object.keys(baseMap).forEach(n => { if (!seen.has(n)) { seen.add(n); names.push(n); } });
+    Object.keys(monthMap).forEach(n => { if (!n.startsWith('_') && !seen.has(n)) { seen.add(n); names.push(n); } });
+    return names.map(name => {
+      const base = baseMap[name] || {}, m = monthMap[name] || {};
+      const pick = (k, def) => (m[k] !== undefined && m[k] !== null && m[k] !== '') ? m[k] : ((base[k] !== undefined && base[k] !== null && base[k] !== '') ? base[k] : def);
+      return {
+        name, isBase: !!baseMap[name], active: (base.active !== false) && (m.active !== false),
+        rooms: pick('rooms', 0), plan: pick('plan', 0), rev2025: pick('rev2025', 0),
+        minPrice: pick('minPrice', ''), lastMinuteAdrFactor: pick('lastMinuteAdrFactor', ''),
+        forecastFactor: pick('forecastFactor', ''), preMonthFillRate: pick('preMonthFillRate', '')
+      };
+    });
+  }
+
+  function renderSettingsRows() {
+    const tbody = document.getElementById('settingsTbody');
+    tbody.innerHTML = settingsRows.map((r, i) => {
+      const nameCell = r.isBase ? `<span>${r.name}</span>`
+        : `<input type="text" value="${String(r.name).replace(/"/g,'&quot;')}" oninput="updateSetting(${i},'name',this.value)">`;
+      return `<tr>
+        <td>${nameCell}</td>
+        <td style="text-align:center;"><input type="checkbox" ${r.active?'checked':''} onchange="updateSetting(${i},'active',this.checked)"></td>
+        <td><input type="number" value="${r.rooms}" oninput="updateSetting(${i},'rooms',this.value)"></td>
+        <td><input type="number" value="${r.plan}" oninput="updateSetting(${i},'plan',this.value)"></td>
+        <td><input type="number" value="${r.rev2025}" oninput="updateSetting(${i},'rev2025',this.value)"></td>
+        <td><input type="number" value="${r.minPrice}" placeholder="—" oninput="updateSetting(${i},'minPrice',this.value)"></td>
+        <td><input type="number" step="0.05" value="${r.lastMinuteAdrFactor}" placeholder="0.8" oninput="updateSetting(${i},'lastMinuteAdrFactor',this.value)"></td>
+        <td><input type="number" step="0.05" value="${r.forecastFactor}" placeholder="0.925" oninput="updateSetting(${i},'forecastFactor',this.value)"></td>
+        <td><input type="number" step="0.05" value="${r.preMonthFillRate}" placeholder="0.5" oninput="updateSetting(${i},'preMonthFillRate',this.value)"></td>
+        <td>${r.isBase ? '' : `<button class="btn-danger" onclick="removeSettingRow(${i})">✕</button>`}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function updateSetting(i, field, val){ if (settingsRows[i]) settingsRows[i][field] = val; }
+  function addSettingRow() {
+    settingsRows.push({ name:'', isBase:false, active:true, rooms:10, plan:0, rev2025:0, minPrice:'', lastMinuteAdrFactor:'', forecastFactor:'', preMonthFillRate:'' });
+    renderSettingsRows();
+  }
+  function removeSettingRow(i){ settingsRows.splice(i,1); renderSettingsRows(); }
+
+  async function saveSettingsCfg() {
+    const status = document.getElementById('settingsStatus');
+    const btn = document.getElementById('btnSaveSettings');
+    if (!settingsCfg || !settingsMonthKey) return;
+
+    const oldMonth = settingsCfg.months[settingsMonthKey] || {};
+    const newMonth = {};
+    Object.keys(oldMonth).forEach(k => { if (k.startsWith('_')) newMonth[k] = oldMonth[k]; });
+
+    for (const r of settingsRows) {
+      const name = String(r.name || '').trim();
+      if (!name) continue;
+      const obj = { rooms: Number(r.rooms)||0, plan: Number(r.plan)||0, rev2025: Number(r.rev2025)||0 };
+      if (!r.active) obj.active = false;
+      if (r.minPrice !== '' && r.minPrice != null) obj.minPrice = Number(r.minPrice);
+      if (r.lastMinuteAdrFactor !== '' && r.lastMinuteAdrFactor != null) obj.lastMinuteAdrFactor = Number(r.lastMinuteAdrFactor);
+      if (r.forecastFactor !== '' && r.forecastFactor != null) obj.forecastFactor = Number(r.forecastFactor);
+      if (r.preMonthFillRate !== '' && r.preMonthFillRate != null) obj.preMonthFillRate = Number(r.preMonthFillRate);
+      newMonth[name] = obj;
+    }
+    settingsCfg.months[settingsMonthKey] = newMonth;
+
+    const text = JSON.stringify(settingsCfg, null, 2) + '\n';
+    btn.disabled = true;
+    status.style.color = 'var(--muted)';
+    status.textContent = 'Сохраняю hotels.json в GitHub...';
+
+    try {
+      const putRes = await ghPutFile('hotels.json', text, settingsSha, `Update plans/params for ${settingsMonthKey}`);
+      settingsSha = putRes.content && putRes.content.sha ? putRes.content.sha : settingsSha;
+      status.textContent = 'Файл сохранён. Запускаю синхронизацию...';
+      await ghDispatchWorkflow();
+      status.style.color = 'var(--green-text)';
+      status.textContent = 'Сохранено. Синхронизация запущена — через 1–2 минуты нажмите «Обновить экран».';
+      monthCache[settingsMonthKey] = null;
+    } catch (e) {
+      status.style.color = 'var(--red-text)';
+      status.textContent = 'Ошибка сохранения: ' + e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  document.getElementById('monthSelect').addEventListener('change', () => loadSelectedMonth(false));
+  initMonths();
+</script>
+</body>
+</html>
