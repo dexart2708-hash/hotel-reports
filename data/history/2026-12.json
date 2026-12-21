@@ -380,6 +380,13 @@
       "futureNights": 58.0,
       "futureRevenue": 137054.42999999996,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 275.0,
+      "otbRevenue": 606564.31,
+      "futureNights": 50.0,
+      "futureRevenue": 122751.11999999997,
+      "factDay": 21
     }
   },
   "Трауберг": {
@@ -435,10 +442,10 @@
       "factDay": 20
     },
     "2026-12-21": {
-      "otbNights": 666.0,
-      "otbRevenue": 1598869.7799999993,
-      "futureNights": 117.0,
-      "futureRevenue": 368685.42999999993,
+      "otbNights": 667.0,
+      "otbRevenue": 1601283.7799999993,
+      "futureNights": 118.0,
+      "futureRevenue": 371099.42999999993,
       "factDay": 21
     }
   },
@@ -495,8 +502,8 @@
       "factDay": 20
     },
     "2026-12-21": {
-      "otbNights": 417.0,
-      "otbRevenue": 737843.94,
+      "otbNights": 418.0,
+      "otbRevenue": 739222.94,
       "futureNights": 59.0,
       "futureRevenue": 108213.07,
       "factDay": 21
@@ -615,10 +622,10 @@
       "factDay": 20
     },
     "2026-12-21": {
-      "otbNights": 597.0,
-      "otbRevenue": 1550803.4599999995,
-      "futureNights": 48.0,
-      "futureRevenue": 144588.47,
+      "otbNights": 599.0,
+      "otbRevenue": 1555675.5599999996,
+      "futureNights": 49.0,
+      "futureRevenue": 147161.56999999998,
       "factDay": 21
     }
   },
@@ -643,6 +650,13 @@
       "futureNights": 41.0,
       "futureRevenue": 108029.78999999998,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 198.0,
+      "otbRevenue": 472232.32000000007,
+      "futureNights": 39.0,
+      "futureRevenue": 102249.79000000001,
+      "factDay": 21
     }
   },
   "Номера у Невы": {
@@ -668,8 +682,8 @@
       "factDay": 20
     },
     "2026-12-21": {
-      "otbNights": 2249.0,
-      "otbRevenue": 3416887.6600000015,
+      "otbNights": 2251.0,
+      "otbRevenue": 3419563.6600000015,
       "futureNights": 400.0,
       "futureRevenue": 728210.3500000001,
       "factDay": 21
@@ -846,6 +860,13 @@
       "futureNights": 298.0,
       "futureRevenue": 512674.12000000017,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 1310.0,
+      "otbRevenue": 1880939.5599999982,
+      "futureNights": 269.0,
+      "futureRevenue": 477203.02000000025,
+      "factDay": 21
     }
   },
   "Номера у Никольских рядов": {
