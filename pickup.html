@@ -20,50 +20,51 @@
       background-color: var(--bg);
       background-image: radial-gradient(rgba(148,163,184,.18) 1px, transparent 1px);
       background-size: 26px 26px;
-      color: var(--text); font-size: 13px; min-height: 100vh;
+      color: var(--text); font-size: 12px; min-height: 100vh;
     }
     header {
       background: rgba(19,23,32,.94); backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 10px 24px; display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 30;
+      padding: 8px 18px; display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 30;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-icon { width: 38px; height: 44px; border-radius: 8px; background: #222; border: 1px solid rgba(212,160,23,.4); overflow: hidden; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { width: 34px; height: 40px; border-radius: 8px; background: #222; border: 1px solid rgba(212,160,23,.4); overflow: hidden; }
     .brand-icon img { width: 100%; height: 100%; object-fit: cover; }
-    .title { font-size: 16px; font-weight: 700; color: var(--bright); }
-    .sub { font-size: 11px; color: var(--muted); }
-    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .title { font-size: 15px; font-weight: 700; color: var(--bright); }
+    .sub { font-size: 10.5px; color: var(--muted); }
+    .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     select, button, a.btn {
-      padding: 7px 12px; border-radius: 7px; border: 1px solid var(--border-l);
-      background: #1a202c; color: var(--text); font-size: 13px; cursor: pointer;
-      text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-l);
+      background: #1a202c; color: var(--text); font-size: 12px; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
     }
     button.primary, a.btn.primary {
       background: rgba(212,160,23,.12); border-color: var(--gold); color: var(--gold-b); font-weight: 600;
     }
-    .container { max-width: 100%; padding: 14px 20px 40px; }
-    .meta { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 12px; font-size: 12px; }
+    .container { max-width: 100%; padding: 10px 12px 30px; }
+    .meta { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 8px; font-size: 11px; }
 
     .table-wrap {
-      background: #131720; border: 1px solid var(--border); border-radius: 10px;
-      overflow: auto; max-height: calc(100vh - 130px);
+      background: #131720; border: 1px solid var(--border); border-radius: 8px;
+      overflow: auto; max-height: calc(100vh - 110px);
       scrollbar-width: thin; scrollbar-color: var(--border-l) transparent;
     }
-    table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+    table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 10.5px; }
     th, td {
-      padding: 7px 8px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+      padding: 4px 6px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
       text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
     }
     thead th {
       position: sticky; top: 0; background: var(--bg-head); color: var(--muted);
-      font-size: 10.5px; text-transform: uppercase; letter-spacing: .3px; z-index: 10;
+      font-size: 9.5px; text-transform: uppercase; letter-spacing: .2px; z-index: 10;
     }
-    thead tr:nth-child(2) th { top: 28px; }
+    thead tr:nth-child(2) th { top: 22px; }
     th.sticky-col, td.sticky-col {
       position: sticky; left: 0; background: #131720; text-align: left;
-      z-index: 20; min-width: 210px; max-width: 240px; white-space: normal;
+      z-index: 20; min-width: 170px; max-width: 200px; white-space: normal;
       font-weight: 600; color: var(--bright); border-right: 2px solid var(--border-l);
+      font-size: 10.5px;
     }
     thead th.sticky-col { background: var(--bg-head); z-index: 25; }
     tbody tr:hover td { background: var(--bg-hover); }
@@ -88,7 +89,7 @@
     body.exporting tr.total-row td { background: #fef3c7 !important; color: #000 !important; position: static !important; }
 
     @media print {
-      @page { size: A4 landscape; margin: 8mm; }
+      @page { size: A4 landscape; margin: 6mm; }
       body { background:#fff !important; color:#000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       header, .controls { display:none !important; }
       .container { padding: 0; }
@@ -109,7 +110,7 @@
     </div>
   </div>
   <div class="controls">
-    <label for="monthSelect" style="color:var(--muted);font-size:12px;">Месяц:</label>
+    <label for="monthSelect" style="color:var(--muted);font-size:11px;">Месяц:</label>
     <select id="monthSelect"></select>
     <button class="primary" onclick="loadData(true)">🔄 Обновить</button>
     <button class="secondary" onclick="exportExcel()">📊 Excel</button>
@@ -171,10 +172,12 @@
 
     const cCur = shortMonth(curM), cNext = shortMonth(nextM), cAfter = shortMonth(afterM);
 
+    // Двухстрочная шапка: верхняя строка — даты (или периоды), нижняя — названия колонок
     let head1 = `<tr><th class="sticky-col" rowspan="2">Объект</th>`;
     let head2 = `<tr>`;
     dates.forEach(iso => {
-      head1 += `<th colspan="5" class="group-start" style="text-align:center;">${shortDate(iso)}</th>`;
+      const cap = (d.captions && d.captions[iso]) || shortDate(iso);
+      head1 += `<th colspan="5" class="group-start" style="text-align:center;">${cap}</th>`;
       head2 += `<th class="group-start">${cCur}</th><th>${cCur} ADR</th><th>${cNext}</th><th>${cNext} ADR</th><th>${cAfter}</th>`;
     });
     head1 += `</tr>`;
@@ -208,7 +211,6 @@
     document.getElementById('tbody').innerHTML = rowsHtml + `<tr class="total-row">${totalCells}</tr>`;
   }
 
-  /* === EXPORT EXCEL === */
   function exportExcel() {
     if (!currentData) return;
     const d = currentData;
@@ -219,7 +221,8 @@
     const header1 = ['Объект'];
     const header2 = [''];
     dates.forEach(iso => {
-      header1.push(shortDate(iso), '', '', '', '');
+      const cap = (d.captions && d.captions[iso]) || shortDate(iso);
+      header1.push(cap, '', '', '', '');
       header2.push(cCur, cCur + ' ADR', cNext, cNext + ' ADR', cAfter);
     });
 
@@ -252,7 +255,6 @@
     URL.revokeObjectURL(a.href);
   }
 
-  /* === EXPORT PDF === */
   function exportPdf() {
     if (!currentData) return;
     const el = document.getElementById('pickupWrap');
