@@ -34,7 +34,12 @@ jobs:
           HOTELS_CONFIG: ${{ secrets.HOTELS_CONFIG }}
           TL_API_KEYS: ${{ secrets.TL_API_KEYS }}
         run: python scripts/fetch_pickup.py
+      - name: Install dependencies
+        run: pip install requests openpyxl
 
+      - name: Export Excel
+        run: python scripts/export_excel.py
+        
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
