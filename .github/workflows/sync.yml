@@ -2,7 +2,7 @@ name: Sync TravelLine reports
 
 on:
   schedule:
-    - cron: '23 6 * * *'   # ежедневно ~09:23 МСК
+    - cron: '23 6 * * *'   # ~09:23 МСК (06:23 UTC)
   workflow_dispatch:
 
 permissions:
@@ -12,9 +12,11 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repo
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
@@ -24,17 +26,20 @@ jobs:
       - name: Fetch TravelLine monthly reports
         env:
           HOTELS_CONFIG: ${{ secrets.HOTELS_CONFIG }}
+          TL_API_KEYS: ${{ secrets.TL_API_KEYS }}
         run: python scripts/fetch_data.py
 
       - name: Fetch Pick Up
         env:
           HOTELS_CONFIG: ${{ secrets.HOTELS_CONFIG }}
+          TL_API_KEYS: ${{ secrets.TL_API_KEYS }}
         run: python scripts/fetch_pickup.py
 
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull origin main --rebase
           git add data/
           git diff --cached --quiet || git commit -m "Auto-update reports $(date -u +'%Y-%m-%d %H:%M UTC')"
           git push
