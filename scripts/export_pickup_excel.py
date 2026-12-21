@@ -1,218 +1,227 @@
 # -*- coding: utf-8 -*-
-"""Экспорт Pick Up в Excel в виде ручного отчёта по приростам.
-Берёт самый свежий месяц из data/pickup/index.json и строит окно
-на DAYS_WINDOW дней от последней даты с данными (будущие дни — пустые).
-Полосы по DATES_PER_BAND дат: первая сверху, вторая под ней.
-Результат: data/pickup/excel/<YYYY-MM>.xlsx
+"""Экспорт Pick Up в красивый Excel.
+
+Окно: 10 дат по ДАТЕ ДАННЫХ (не по дате запуска). Прогон 21.12 показывает
+данные за 20.12, колонка 21.12 присутствует и пуста (заполнится завтра).
+Лист настроен на печать A4 альбомная с вписыванием в одну страницу.
 """
 import os
+import re
 import json
-import calendar
 import datetime
-
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PICKUP_DIR = os.path.join(BASE_DIR, "data", "pickup")
-OUT_DIR = os.path.join(PICKUP_DIR, "excel")
-
-DAYS_WINDOW = 10
-DATES_PER_BAND = 5
-
-MONTH_NAMES_RU = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-                  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
-MONTH_SHORT = ['ЯНВАРЬ', 'ФЕВРАЛЬ', 'МАРТ', 'АПРЕЛЬ', 'МАЙ', 'ИЮНЬ',
-               'ИЮЛЬ', 'АВГУСТ', 'СЕНТЯБРЬ', 'ОКТЯБРЬ', 'НОЯБРЬ', 'ДЕКАБРЬ']
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.page import PageMargins
 
-THIN = Side(style='thin', color='9E9E9E')
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PICKUP_DIR = os.path.join(BASE, "data", "pickup")
+OUT_DIR = os.path.join(PICKUP_DIR, "excel")
+
+DAYS_WINDOW = 10      # сколько дат данных в выгрузке
+DATES_PER_BAND = 5    # дат в одной полосе
+
+MONTH_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+             'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
+MONTH_UP = ['ЯНВАРЬ', 'ФЕВРАЛЬ', 'МАРТ', 'АПРЕЛЬ', 'МАЙ', 'ИЮНЬ',
+            'ИЮЛЬ', 'АВГУСТ', 'СЕНТЯБРЬ', 'ОКТЯБРЬ', 'НОЯБРЬ', 'ДЕКАБРЬ']
+
+THIN = Side(style='thin', color='B0B0B0')
 BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
-DATE_FILL = PatternFill('solid', fgColor='D9D9D9')
-COL_FILL = PatternFill('solid', fgColor='F2F2F2')
-TOTAL_FILL = PatternFill('solid', fgColor='F2F2F2')
+HDR_FILL = PatternFill('solid', fgColor='DCE6F1')
 NEG_FILL = PatternFill('solid', fgColor='D9D9D9')
-TITLE_FONT = Font(bold=True, size=12)
+TOT_FILL = PatternFill('solid', fgColor='FFF2CC')
 
 
-def short_month(m):
-    y, mo = m.split('-')
-    return MONTH_SHORT[int(mo) - 1]
+def parse_caption(cap, iso_key):
+    """'20 декабря' -> date(2026,12,20). Не распозналось — None."""
+    try:
+        m = re.findall(r'(\d{1,2})\s+([а-яё]+)', str(cap).lower())
+        if not m:
+            return None
+        day, mname = m[-1]
+        mi = next((i for i, n in enumerate(MONTH_GEN) if n.startswith(mname[:4])), None)
+        if mi is None:
+            return None
+        d = datetime.date.fromisoformat(iso_key)
+        y = d.year
+        if mi == 11 and d.month == 1:
+            y -= 1
+        if mi == 0 and d.month == 12:
+            y += 1
+        return datetime.date(y, mi + 1, int(day))
+    except Exception:
+        return None
 
 
-def date_caption(captions, iso):
-    if captions and captions.get(iso):
-        return captions[iso]
-    y, m, d = iso.split('-')
-    return f"{int(d)} {MONTH_NAMES_RU[int(m) - 1]}"
+def fmt_data_date(dt):
+    return f"{dt.day} {MONTH_GEN[dt.month - 1]}"
 
 
-def build_sheet(wb, d):
-    month = d['month']
-    y, m = int(month[:4]), int(month[5:7])
-    last_day = calendar.monthrange(y, m)[1]
-
-    dates_all = sorted(d.get('dates') or [])
-    if not dates_all:
-        base = datetime.date(y, m, 1)
-    else:
-        yy, mm, dd = dates_all[-1].split('-')
-        base = datetime.date(int(yy), int(mm), int(dd))
-
-    # Окно: от последней даты с данными на DAYS_WINDOW дней вперёд, не дальше конца месяца
-    window = []
-    cur = base
-    while len(window) < DAYS_WINDOW and cur.day <= last_day:
-        window.append(cur.isoformat())
-        cur = cur + datetime.timedelta(days=1)
-
-    captions = d.get('captions') or {}
-    months = d.get('months') or [month, '', '']
-    cCur = short_month(months[0]) if months[0] else ''
-    cNext = short_month(months[1]) if len(months) > 1 and months[1] else ''
-    cAfter = short_month(months[2]) if len(months) > 2 and months[2] else ''
-
-    hotel_rows = d.get('hotelRows') or []
-    totals = d.get('totals') or {}
-
-    ws = wb.create_sheet(f"PickUp {month[5:7]}.{month[:4]}")
-
-    last_col = 1 + len(window) * 5
-    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=last_col)
-    c = ws.cell(row=1, column=1, value="Pick Up — приросты номероночей")
-    c.font = TITLE_FONT
-
-    row = 3
-
-    for band_start in range(0, len(window), DATES_PER_BAND):
-        band = window[band_start:band_start + DATES_PER_BAND]
-
-        # Шапка полосы: «Объект» объединён по двум строкам, даты объединены по 5 колонок
-        ws.merge_cells(start_row=row, start_column=1, end_row=row + 1, end_column=1)
-        c = ws.cell(row=row, column=1, value='Объект')
-        c.font = Font(bold=True, size=10)
-        c.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
-        for rr in (row, row + 1):
-            ws.cell(row=rr, column=1).border = BORDER
-
-        for bi, iso in enumerate(band):
-            col = 2 + bi * 5
-            ws.merge_cells(start_row=row, start_column=col, end_row=row, end_column=col + 4)
-            c = ws.cell(row=row, column=col, value=date_caption(captions, iso))
-            c.font = Font(bold=True, size=10)
-            c.alignment = Alignment(horizontal='center', vertical='center')
-            for k in range(5):
-                ws.cell(row=row, column=col + k).border = BORDER
-                ws.cell(row=row, column=col + k).fill = DATE_FILL
-
-        # Подстрока названий колонок
-        for bi, iso in enumerate(band):
-            col = 2 + bi * 5
-            labels = [cCur, f"{cCur} ADR", cNext, f"{cNext} ADR", cAfter]
-            for k, lab in enumerate(labels):
-                c = ws.cell(row=row + 1, column=col + k, value=lab)
-                c.font = Font(bold=True, size=9)
-                c.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
-                c.border = BORDER
-                c.fill = COL_FILL
-        ws.cell(row=row + 1, column=1).border = BORDER
-        row += 2
-
-        # Строки отелей
-        for h in hotel_rows:
-            c = ws.cell(row=row, column=1, value=h.get('name', ''))
-            c.font = Font(bold=True, size=9)
-            c.alignment = Alignment(horizontal='left', vertical='center', wrap_text=True)
-            c.border = BORDER
-            for bi, iso in enumerate(band):
-                col = 2 + bi * 5
-                cell_data = (h.get('byDate') or {}).get(iso)
-                vals = None
-                if cell_data:
-                    vals = [cell_data.get('curNights'), cell_data.get('curAdr'),
-                            cell_data.get('nextNights'), cell_data.get('nextAdr'),
-                            cell_data.get('afterNights')]
-                for k in range(5):
-                    cell = ws.cell(row=row, column=col + k)
-                    if vals and vals[k] is not None:
-                        v = round(float(vals[k]))
-                        cell.value = v
-                        if k in (0, 2, 4) and v < 0:
-                            cell.fill = NEG_FILL
-                    cell.border = BORDER
-                    cell.alignment = Alignment(horizontal='right', vertical='center')
-                    if k in (1, 3):
-                        cell.number_format = '#,##0'
-            row += 1
-
-        # Строка Итого прирост
-        c = ws.cell(row=row, column=1, value='Итого прирост:')
-        c.font = Font(bold=True, size=10)
-        c.border = BORDER
-        c.fill = TOTAL_FILL
-        c.alignment = Alignment(horizontal='left', vertical='center')
-        for bi, iso in enumerate(band):
-            col = 2 + bi * 5
-            t = totals.get(iso)
-            vals = None
-            if t:
-                vals = [t.get('curNights'), t.get('curAdr'), t.get('nextNights'),
-                        t.get('nextAdr'), t.get('afterNights')]
-            for k in range(5):
-                cell = ws.cell(row=row, column=col + k)
-                if vals and vals[k] is not None:
-                    v = round(float(vals[k]))
-                    cell.value = v
-                    if k in (0, 2, 4) and v < 0:
-                        cell.fill = NEG_FILL
-                cell.border = BORDER
-                cell.fill = TOTAL_FILL
-                cell.font = Font(bold=True, size=10)
-                cell.alignment = Alignment(horizontal='right', vertical='center')
-                if k in (1, 3):
-                    cell.number_format = '#,##0'
-        row += 1
-
-        # Пустая строка-разделитель между полосами
-        row += 1
-
-    # Ширины колонок
-    ws.column_dimensions['A'].width = 28
-    for i in range(len(window) * 5):
-        ws.column_dimensions[get_column_letter(2 + i)].width = 9.5
-
-    ws.page_setup.orientation = 'landscape'
-    ws.page_setup.fitToWidth = 1
-    ws.page_setup.fitToHeight = 0
-    ws.sheet_properties.pageSetUpPr.fitToPage = True
+def signed(v):
+    n = round(float(v or 0))
+    return n  # обычное число, минус виден сам
 
 
 def main():
-    os.makedirs(OUT_DIR, exist_ok=True)
     idx_path = os.path.join(PICKUP_DIR, "index.json")
     if not os.path.exists(idx_path):
-        print("⚠️ Нет data/pickup/index.json — экспорт pickup пропущен")
+        print("Нет data/pickup/index.json — выгрузка пропущена")
         return
-    with open(idx_path, "r", encoding="utf-8") as f:
+    with open(idx_path, encoding='utf-8') as f:
         months = json.load(f)
     if not months:
-        print("⚠️ Пустой pickup index — нечего экспортировать")
+        print("index.json пуст — выгрузка пропущена")
         return
-    # index может быть отсортирован как по возрастанию, так и по убыванию
-    month = max(m.strip() for m in months)
-    src = os.path.join(PICKUP_DIR, f"{month}.json")
-    if not os.path.exists(src):
-        print(f"⚠️ Нет {src} — экспорт pickup пропущен")
+    month = max(months)
+    with open(os.path.join(PICKUP_DIR, f"{month}.json"), encoding='utf-8') as f:
+        rep = json.load(f)
+
+    dates_iso = sorted(rep.get('dates') or [])
+    if not dates_iso:
+        print(f"{month}: нет дат — выгрузка пропущена")
         return
-    with open(src, "r", encoding="utf-8") as f:
-        d = json.load(f)
+
+    captions = rep.get('captions') or {}
+    rows = rep.get('hotelRows') or []
+    totals = rep.get('totals') or {}
+
+    # Начало окна = дата ДАННЫХ последней колонки (у прогона за вчера это сегодня-1)
+    last_iso = dates_iso[-1]
+    start = parse_caption(captions.get(last_iso, ''), last_iso) or \
+            (datetime.date.fromisoformat(last_iso) - datetime.timedelta(days=1))
+
+    window = [start + datetime.timedelta(days=k) for k in range(DAYS_WINDOW)]
+    # iso-ключ, под которым в JSON лежат данные этой даты (запуск на следующий день)
+    iso_of = {dt: (dt + datetime.timedelta(days=1)).isoformat() for dt in window}
+    label_of = {}
+    for dt in window:
+        iso = iso_of[dt]
+        label_of[dt] = captions.get(iso) or fmt_data_date(dt)
+
+    months_keys = rep.get('months') or [month]
+    col_titles = []
+    for mk in months_keys:
+        y, m = mk.split('-')
+        col_titles.append(MONTH_UP[int(m) - 1])
+    while len(col_titles) < 3:
+        col_titles.append('')
+
+    def get_col(container, dt, key):
+        c = (container.get(iso_of[dt]) or {})
+        return c.get(key)
 
     wb = Workbook()
-    wb.remove(wb.active)
-    build_sheet(wb, d)
-    out = os.path.join(OUT_DIR, f"{month}.xlsx")
-    wb.save(out)
-    print(f"Ok: {out}")
+    ws = wb.active
+    ws.title = 'Pick Up'
+
+    n_data_cols = len(window)
+    total_cols = 1 + n_data_cols * 5
+
+    def put(ws_, r, c, v, *, bold=False, fill=None, align='right',
+            numfmt=None, color=None):
+        cell = ws_.cell(row=r, column=c)
+        if v is not None:
+            cell.value = v
+        cell.border = BORDER
+        cell.alignment = Alignment(horizontal=align, vertical='center', wrap_text=True)
+        if bold:
+            cell.font = Font(bold=True, color=color or '000000', size=10)
+        elif color:
+            cell.font = Font(color=color, size=10)
+        if fill:
+            cell.fill = fill
+        if numfmt:
+            cell.number_format = numfmt
+        return cell
+
+    row = 1
+    first_band = True
+    for b in range(0, n_data_cols, DATES_PER_BAND):
+        band = window[b:b + DATES_PER_BAND]
+
+        if not first_band:
+            row += 1  # визуальный отступ между полосами
+        first_band = False
+
+        # Заголовок полосы: даты
+        c = 2
+        for dt in band:
+            ws.merge_cells(start_row=row, start_column=c, end_row=row, end_column=c + 4)
+            for cc in range(c, c + 5):
+                cell = ws.cell(row=row, column=cc)
+                cell.border = BORDER
+                cell.fill = HDR_FILL
+            put(ws, row, c, label_of[dt], bold=True, align='center')
+            c += 5
+        row += 1
+
+        # Названия колонок
+        put(ws, row, 1, 'Объект', bold=True, fill=HDR_FILL, align='center')
+        c = 2
+        for dt in band:
+            for j, t in enumerate(col_titles[:3]):
+                put(ws, row, c + j * 2, t, bold=True, fill=HDR_FILL, align='center')
+            put(ws, row, c + 1, col_titles[0] + ' ADR', bold=True, fill=HDR_FILL, align='center')
+            put(ws, row, c + 3, col_titles[1] + ' ADR', bold=True, fill=HDR_FILL, align='center')
+            put(ws, row, c + 4, col_titles[2] if len(col_titles) > 2 else '', bold=True,
+                fill=HDR_FILL, align='center')
+            c += 5
+        row += 1
+
+        # Отели
+        for h in rows:
+            put(ws, row, 1, h.get('name'), align='left')
+            c = 2
+            for dt in band:
+                byd = h.get('byDate') or {}
+                col = byd.get(iso_of[dt])
+                vals = [
+                    (col or {}).get('curNights'), (col or {}).get('curAdr'),
+                    (col or {}).get('nextNights'), (col or {}).get('nextAdr'),
+                    (col or {}).get('afterNights')]
+                for j, v in enumerate(vals):
+                    fill = NEG_FILL if (v is not None and float(v) < 0) else None
+                    put(ws, row, c + j, signed(v) if v is not None else None,
+                        fill=fill, numfmt='0')
+                c += 5
+            row += 1
+
+        # Итого
+        put(ws, row, 1, 'Итого прирост:', bold=True, fill=TOT_FILL, align='left')
+        c = 2
+        for dt in band:
+            t = totals.get(iso_of[dt])
+            vals = [(t or {}).get('curNights'), (t or {}).get('curAdr'),
+                    (t or {}).get('nextNights'), (t or {}).get('nextAdr'),
+                    (t or {}).get('afterNights')]
+            for j, v in enumerate(vals):
+                put(ws, row, c + j, signed(v) if v is not None else None,
+                    bold=True, fill=TOT_FILL, numfmt='0')
+            c += 5
+        row += 1
+
+    # Ширины колонок
+    ws.column_dimensions['A'].width = 30
+    for i in range(n_data_cols * 5):
+        ws.column_dimensions[get_column_letter(2 + i)].width = 8.6
+
+    ws.freeze_panes = 'B4'
+
+    # Печать: A4 альбомная, вписать в одну страницу целиком
+    ws.page_setup.orientation = 'landscape'
+    ws.page_setup.paperSize = 9  # A4
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 1
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_margins = PageMargins(left=0.3, right=0.3, top=0.4, bottom=0.4)
+    ws.print_area = f'A1:{get_column_letter(total_cols)}{row - 1}'
+
+    os.makedirs(OUT_DIR, exist_ok=True)
+    out_path = os.path.join(OUT_DIR, f"{month}.xlsx")
+    wb.save(out_path)
+    print(f"Ok: {out_path}")
 
 
 if __name__ == "__main__":
