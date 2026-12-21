@@ -58,7 +58,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 4363.0,
+          "nextAdr": 4352.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -110,7 +110,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 3796.0,
+          "nextAdr": 3763.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -175,7 +175,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 3179.0,
+          "nextAdr": 3237.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -370,7 +370,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 5337.0,
+          "nextAdr": 5322.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -408,7 +408,7 @@
       "curNights": 0.0,
       "curAdr": 0,
       "nextNights": 0.0,
-      "nextAdr": 3894.0,
+      "nextAdr": 3893.0,
       "afterNights": 0.0,
       "periodDays": 1
     }
