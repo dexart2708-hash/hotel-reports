@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сеть отелей Номера — Pick Up</title>
+  <style>
+    :root {
+      --bg:#0b0e14; --bg-card:#161b24; --bg-head:#1a212e; --bg-hover:#1b2230;
+      --text:#e2e8f0; --bright:#f8fafc; --muted:#8b95a5;
+      --border:#252e3f; --border-l:#303b50; --gold:#d4a017; --gold-b:#facc15;
+      --green:#4ade80; --red:#f87171; --cyan:#38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(148,163,184,.18) 1px, transparent 1px);
+      background-size: 26px 26px;
+      color: var(--text); font-size: 13px; min-height: 100vh;
+    }
+    header {
+      background: rgba(19,23,32,.94); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px; display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { width: 38px; height: 44px; border-radius: 8px; background: #222; border: 1px solid rgba(212,160,23,.4); overflow: hidden; }
+    .brand-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .title { font-size: 16px; font-weight: 700; color: var(--bright); }
+    .sub { font-size: 11px; color: var(--muted); }
+    .controls { display: flex; gap: 10px; align-items: center; }
+    select, button, a.btn {
+      padding: 7px 12px; border-radius: 7px; border: 1px solid var(--border-l);
+      background: #1a202c; color: var(--text); font-size: 13px; cursor: pointer; text-decoration: none;
+    }
+    button.primary, a.btn.primary {
+      background: rgba(212,160,23,.12); border-color: var(--gold); color: var(--gold-b); font-weight: 600;
+    }
+    .container { max-width: 100%; padding: 14px 20px 40px; }
+    .meta { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 12px; font-size: 12px; }
+
+    .table-wrap {
+      background: #131720; border: 1px solid var(--border); border-radius: 10px;
+      overflow: auto; max-height: calc(100vh - 130px);
+      scrollbar-width: thin; scrollbar-color: var(--border-l) transparent;
+    }
+    table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+    th, td {
+      padding: 7px 8px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+      text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    thead th {
+      position: sticky; top: 0; background: var(--bg-head); color: var(--muted);
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: .3px; z-index: 10;
+    }
+    thead tr:nth-child(2) th { top: 28px; }
+    th.sticky-col, td.sticky-col {
+      position: sticky; left: 0; background: #131720; text-align: left;
+      z-index: 20; min-width: 210px; max-width: 240px; white-space: normal;
+      font-weight: 600; color: var(--bright); border-right: 2px solid var(--border-l);
+    }
+    thead th.sticky-col { background: var(--bg-head); z-index: 25; }
+    tbody tr:hover td { background: var(--bg-hover); }
+    tbody tr:hover td.sticky-col { background: var(--bg-hover); }
+    tr.total-row td {
+      background: rgba(212,160,23,.14) !important; font-weight: 700;
+      border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold); color: var(--gold-b);
+      position: sticky; bottom: 0; z-index: 15;
+    }
+    tr.total-row td.sticky-col { background: rgba(212,160,23,.18) !important; z-index: 26; }
+
+    .neg { color: var(--red); }
+    .pos { color: var(--green); }
+    .muted { color: var(--muted); }
+    .group-start { border-left: 2px solid var(--border-l); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-icon"><img src="./logo.png" alt=""></div>
+    <div>
+      <div class="title">Сеть отелей Номера</div>
+      <div class="sub">Pick Up — прирост номероночей</div>
+    </div>
+  </div>
+  <div class="controls">
+    <label for="monthSelect" style="color:var(--muted);font-size:12px;">Месяц:</label>
+    <select id="monthSelect"></select>
+    <button class="primary" onclick="loadData(true)">🔄 Обновить</button>
+    <a class="btn" href="./index.html">← Итоги месяца</a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="meta">
+    <div id="metaInfo">Загрузка...</div>
+    <div id="updatedInfo"></div>
+  </div>
+  <div class="table-wrap">
+    <table id="pickupTable">
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  let currentData = null;
+
+  function fmtNum(v) { return Number(v || 0).toLocaleString('ru-RU', { maximumFractionDigits: 0 }); }
+  function fmtSigned(v) {
+    const n = Number(v || 0);
+    if (n > 0) return '+' + fmtNum(n);
+    return fmtNum(n);
+  }
+  function prettyMonth(m) {
+    const [y, mo] = m.split('-');
+    return `${MONTH_NAMES[Number(mo)-1]} ${y}`;
+  }
+  function shortMonth(m) {
+    const [y, mo] = m.split('-');
+    return `${MONTH_NAMES[Number(mo)-1].slice(0,3).toUpperCase()}`;
+  }
+  function shortDate(iso) {
+    const [, m, d] = iso.split('-');
+    return `${d}.${m}`;
+  }
+
+  async function initMonths() {
+    const resp = await fetch('./data/pickup/index.json?t=' + Date.now());
+    const months = await resp.json();
+    const select = document.getElementById('monthSelect');
+    select.innerHTML = '';
+    months.forEach(m => {
+      const o = document.createElement('option');
+      o.value = m; o.textContent = prettyMonth(m);
+      select.appendChild(o);
+    });
+    if (months.length) loadData(false);
+  }
+
+  async function loadData(force) {
+    const m = document.getElementById('monthSelect').value;
+    if (!m) return;
+    const url = force ? `./data/pickup/${m}.json?t=${Date.now()}` : `./data/pickup/${m}.json`;
+    const resp = await fetch(url, force ? { cache: 'no-store' } : {});
+    currentData = await resp.json();
+    render();
+  }
+
+  function render() {
+    const d = currentData;
+    const dates = d.dates || [];
+    const [curM, nextM, afterM] = d.months;
+
+    document.getElementById('metaInfo').innerHTML =
+      `Месяц отчёта: <b>${prettyMonth(d.month)}</b> • Колонок по датам: <b>${dates.length}</b>`;
+    document.getElementById('updatedInfo').textContent = 'Обновлено: ' + new Date().toLocaleString('ru-RU');
+
+    const cCur = shortMonth(curM);
+    const cNext = shortMonth(nextM);
+    const cAfter = shortMonth(afterM);
+
+    let head1 = `<tr><th class="sticky-col" rowspan="2">Объект</th>`;
+    let head2 = `<tr>`;
+    dates.forEach((iso, idx) => {
+      head1 += `<th colspan="5" class="group-start" style="text-align:center;">${shortDate(iso)}</th>`;
+      head2 += `
+        <th class="group-start">${cCur}</th>
+        <th>${cCur} ADR</th>
+        <th>${cNext}</th>
+        <th>${cNext} ADR</th>
+        <th>${cAfter}</th>
+      `;
+    });
+    head1 += `</tr>`;
+    head2 += `</tr>`;
+    document.getElementById('thead').innerHTML = head1 + head2;
+
+    const rowsHtml = (d.hotelRows || []).map(h => {
+      let cells = `<td class="sticky-col">${h.name}</td>`;
+      dates.forEach(iso => {
+        const c = (h.byDate && h.byDate[iso]) || {};
+        const cls = (v) => Number(v || 0) < 0 ? 'neg' : (Number(v || 0) > 0 ? 'pos' : 'muted');
+        cells += `
+          <td class="group-start ${cls(c.curNights)}">${fmtSigned(c.curNights)}</td>
+          <td>${fmtNum(c.curAdr)}</td>
+          <td class="${cls(c.nextNights)}">${fmtSigned(c.nextNights)}</td>
+          <td>${fmtNum(c.nextAdr)}</td>
+          <td class="${cls(c.afterNights)}">${fmtSigned(c.afterNights)}</td>
+        `;
+      });
+      return `<tr>${cells}</tr>`;
+    }).join('');
+
+    let totalCells = `<td class="sticky-col">Итого прирост</td>`;
+    dates.forEach(iso => {
+      const t = (d.totals && d.totals[iso]) || {};
+      totalCells += `
+        <td class="group-start">${fmtSigned(t.curNights)}</td>
+        <td>${fmtNum(t.curAdr)}</td>
+        <td>${fmtSigned(t.nextNights)}</td>
+        <td>${fmtNum(t.nextAdr)}</td>
+        <td>${fmtSigned(t.afterNights)}</td>
+      `;
+    });
+
+    document.getElementById('tbody').innerHTML = rowsHtml + `<tr class="total-row">${totalCells}</tr>`;
+  }
+
+  document.getElementById('monthSelect').addEventListener('change', () => loadData(false));
+  initMonths();
+</script>
+</body>
+</html>
