@@ -19,7 +19,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 5847.0,
+          "nextAdr": 5843.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -162,7 +162,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 2139.0,
+          "nextAdr": 2153.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -201,7 +201,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 5059.0,
+          "nextAdr": 5055.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -370,7 +370,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 5322.0,
+          "nextAdr": 5131.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -396,7 +396,20 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 3332.0,
+          "nextAdr": 3327.0,
+          "afterNights": 0,
+          "hasPrev": false
+        }
+      }
+    },
+    {
+      "name": "Номера у Елагина острова",
+      "byDate": {
+        "2026-12-21": {
+          "curNights": 0,
+          "curAdr": 0,
+          "nextNights": 0,
+          "nextAdr": 4026.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -408,7 +421,7 @@
       "curNights": 0.0,
       "curAdr": 0,
       "nextNights": 0.0,
-      "nextAdr": 3893.0,
+      "nextAdr": 3886.0,
       "afterNights": 0.0,
       "periodDays": 1
     }
