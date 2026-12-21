@@ -202,4 +202,76 @@
                      <td>${fmtNum(t.curAdr)}</td>
                      <td>${fmtSigned(t.nextNights)}</td>
                      <td>${fmtNum(t.nextAdr)}</td>
-                     <
+                     <td>${fmtSigned(t.afterNights)}</td>`;
+    });
+
+    document.getElementById('tbody').innerHTML = rowsHtml + `<tr class="total-row">${totalCells}</tr>`;
+  }
+
+  /* === EXPORT EXCEL === */
+  function exportExcel() {
+    if (!currentData) return;
+    const d = currentData;
+    const dates = d.dates || [];
+    const [curM, nextM, afterM] = d.months;
+    const cCur = shortMonth(curM), cNext = shortMonth(nextM), cAfter = shortMonth(afterM);
+
+    const header1 = ['Объект'];
+    const header2 = [''];
+    dates.forEach(iso => {
+      header1.push(shortDate(iso), '', '', '', '');
+      header2.push(cCur, cCur + ' ADR', cNext, cNext + ' ADR', cAfter);
+    });
+
+    const rows = [header1, header2];
+    (d.hotelRows || []).forEach(h => {
+      const row = [h.name];
+      dates.forEach(iso => {
+        const c = (h.byDate && h.byDate[iso]) || {};
+        row.push(c.curNights || 0, Math.round(c.curAdr || 0), c.nextNights || 0, Math.round(c.nextAdr || 0), c.afterNights || 0);
+      });
+      rows.push(row);
+    });
+    const totalRow = ['Итого прирост'];
+    dates.forEach(iso => {
+      const t = (d.totals && d.totals[iso]) || {};
+      totalRow.push(t.curNights || 0, Math.round(t.curAdr || 0), t.nextNights || 0, Math.round(t.nextAdr || 0), t.afterNights || 0);
+    });
+    rows.push(totalRow);
+
+    const csv = rows.map(r => r.map(v => {
+      const s = String(v ?? '');
+      return /[";\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+    }).join(';')).join('\r\n');
+
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `pickup_${d.month}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  /* === EXPORT PDF === */
+  function exportPdf() {
+    if (!currentData) return;
+    const el = document.getElementById('pickupWrap');
+    document.body.classList.add('exporting');
+    setTimeout(() => {
+      const opt = {
+        margin: 6,
+        filename: `pickup_${currentData.month}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+        pagebreak: { mode: ['css', 'legacy'] }
+      };
+      html2pdf().set(opt).from(el).save().finally(() => document.body.classList.remove('exporting'));
+    }, 100);
+  }
+
+  document.getElementById('monthSelect').addEventListener('change', () => loadData(false));
+  initMonths();
+</script>
+</body>
+</html>
