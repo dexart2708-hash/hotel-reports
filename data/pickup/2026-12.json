@@ -9,7 +9,7 @@
     "2026-12-21"
   ],
   "captions": {
-    "2026-12-21": "19–20 декабрь"
+    "2026-12-21": "20 декабрь"
   },
   "hotelRows": [
     {
@@ -45,7 +45,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 4540.0,
+          "nextAdr": 4556.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -71,7 +71,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 3937.0,
+          "nextAdr": 3935.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -266,7 +266,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 2611.0,
+          "nextAdr": 2637.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -370,7 +370,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 5332.0,
+          "nextAdr": 5337.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -383,7 +383,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 2778.0,
+          "nextAdr": 2783.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -408,9 +408,9 @@
       "curNights": 0.0,
       "curAdr": 0,
       "nextNights": 0.0,
-      "nextAdr": 3893.0,
+      "nextAdr": 3894.0,
       "afterNights": 0.0,
-      "periodDays": 2
+      "periodDays": 1
     }
   }
 }
