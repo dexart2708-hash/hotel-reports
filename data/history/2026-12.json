@@ -22,10 +22,10 @@
       "factDay": 20
     },
     "2026-12-21": {
-      "otbNights": 1670.0,
-      "otbRevenue": 5152865.230000008,
-      "futureNights": 373.0,
-      "futureRevenue": 1454021.85,
+      "otbNights": 1669.0,
+      "otbRevenue": 5148073.230000008,
+      "futureNights": 372.0,
+      "futureRevenue": 1449229.85,
       "factDay": 21
     }
   },
@@ -82,8 +82,8 @@
       "factDay": 20
     },
     "2026-12-21": {
-      "otbNights": 977.0,
-      "otbRevenue": 2096684.9099999974,
+      "otbNights": 976.0,
+      "otbRevenue": 2094696.8099999973,
       "futureNights": 227.0,
       "futureRevenue": 645744.5799999997,
       "factDay": 21
@@ -382,8 +382,8 @@
       "factDay": 20
     },
     "2026-12-21": {
-      "otbNights": 278.0,
-      "otbRevenue": 613061.31,
+      "otbNights": 279.0,
+      "otbRevenue": 614772.31,
       "futureNights": 53.0,
       "futureRevenue": 129248.11999999998,
       "factDay": 21
@@ -412,8 +412,8 @@
       "factDay": 20
     },
     "2026-12-21": {
-      "otbNights": 576.0,
-      "otbRevenue": 1869458.35,
+      "otbNights": 577.0,
+      "otbRevenue": 1870982.9500000002,
       "futureNights": 128.0,
       "futureRevenue": 558347.0899999999,
       "factDay": 21
@@ -622,8 +622,8 @@
       "factDay": 20
     },
     "2026-12-21": {
-      "otbNights": 603.0,
-      "otbRevenue": 1563256.6599999995,
+      "otbNights": 602.0,
+      "otbRevenue": 1560957.6599999995,
       "futureNights": 49.0,
       "futureRevenue": 147161.56999999998,
       "factDay": 21
@@ -712,10 +712,10 @@
       "factDay": 20
     },
     "2026-12-21": {
-      "otbNights": 837.0,
-      "otbRevenue": 1708069.9799999997,
-      "futureNights": 194.0,
-      "futureRevenue": 511663.4699999995,
+      "otbNights": 840.0,
+      "otbRevenue": 1718350.9599999997,
+      "futureNights": 197.0,
+      "futureRevenue": 521944.4499999995,
       "factDay": 21
     }
   },
@@ -832,10 +832,10 @@
       "factDay": 20
     },
     "2026-12-21": {
-      "otbNights": 1377.0,
-      "otbRevenue": 2550553.1299999957,
-      "futureNights": 267.0,
-      "futureRevenue": 701392.2499999999,
+      "otbNights": 1378.0,
+      "otbRevenue": 2551645.1299999957,
+      "futureNights": 268.0,
+      "futureRevenue": 702484.2499999999,
       "factDay": 21
     }
   },
