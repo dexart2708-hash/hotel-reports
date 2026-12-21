@@ -4,9 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Сеть отелей Номера — Итоги по отелям</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --bg: #0b0e14;
@@ -205,36 +202,6 @@
       background: rgba(239,68,68,.12); color: var(--red-text);
       border: 1px solid rgba(239,68,68,.35); padding: 5px 8px; border-radius: 5px; cursor: pointer;
     }
-
-    /* Печать и экспорт */
-    body.exporting {
-      --text: #000 !important; --text-bright: #000 !important; --muted: #444 !important;
-      --bg-card: #fff !important; --bg-table-head: #f3f4f6 !important;
-      --border: #bbb !important; --border-light: #999 !important;
-    }
-    body.exporting .controls, body.exporting header button,
-    body.exporting .controls select { visibility: hidden; }
-    body.exporting .panel, body.exporting .table-wrap {
-      box-shadow: none !important;
-      border: 1px solid #999 !important;
-      max-height: none !important;
-      overflow: visible !important;
-      background: #fff !important;
-    }
-    body.exporting .kpi { box-shadow: none !important; border-color: #999 !important; background: #fff !important; }
-
-    @media print {
-      @page { size: A4 landscape; margin: 10mm; }
-      body { background: #fff !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      header, .controls, .modal-backdrop { display: none !important; }
-      .container { max-width: none; padding: 0; }
-      .table-wrap { max-height: none !important; overflow: visible !important; border: none !important; box-shadow: none !important; }
-      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
-      .kpi, .panel { break-inside: avoid; background: #fff !important; border-color: #ccc !important; }
-      table { min-width: 0 !important; width: 100%; font-size: 10px; }
-      th, td { padding: 4px 5px !important; }
-      tr.total-row td { background: #fef3c7 !important; color: #000 !important; }
-    }
   </style>
 </head>
 <body>
@@ -252,8 +219,6 @@
     <select id="monthSelect"></select>
     <button class="primary" onclick="loadSelectedMonth(true)">🔄 Обновить экран</button>
     <button class="secondary" onclick="exportExcel()" title="Скачать Excel/CSV">📊 Excel</button>
-    <button class="secondary" onclick="exportPdf()" title="Скачать PDF">📄 PDF</button>
-    <button class="secondary" onclick="window.print()" title="Печать">🖨️ Печать</button>
     <a class="btn secondary" href="./pickup.html">📈 Pick Up</a>
     <button class="secondary" onclick="openSettings()">⚙️ Настройки</button>
   </div>
@@ -591,24 +556,6 @@
     a.download = `itogi_${d.month}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
-  }
-
-  /* === ЭКСПОРТ В PDF === */
-  function exportPdf() {
-    if (!currentData) return;
-    const el = document.querySelector('.container');
-    document.body.classList.add('exporting');
-    setTimeout(() => {
-      const opt = {
-        margin: 8,
-        filename: `itogi_${currentData.month}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
-        pagebreak: { mode: ['css', 'legacy'] }
-      };
-      html2pdf().set(opt).from(el).save().finally(() => document.body.classList.remove('exporting'));
-    }, 100);
   }
 
   /* === НАСТРОЙКИ (GitHub API) === */
