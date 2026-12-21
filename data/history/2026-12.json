@@ -20,6 +20,13 @@
       "futureNights": 409.0,
       "futureRevenue": 1539838.54,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 1665.0,
+      "otbRevenue": 5142981.090000008,
+      "futureNights": 371.0,
+      "futureRevenue": 1449468.87,
+      "factDay": 21
     }
   },
   "Номера на Невском 111": {
@@ -43,6 +50,13 @@
       "futureNights": 246.0,
       "futureRevenue": 694725.4399999996,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 981.0,
+      "otbRevenue": 2182690.5899999975,
+      "futureNights": 214.0,
+      "futureRevenue": 633062.4799999994,
+      "factDay": 21
     }
   },
   "Номера на Садовой": {
@@ -66,6 +80,13 @@
       "futureNights": 249.0,
       "futureRevenue": 684943.6300000002,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 975.0,
+      "otbRevenue": 2096817.2599999974,
+      "futureNights": 226.0,
+      "futureRevenue": 646300.8299999997,
+      "factDay": 21
     }
   },
   "Номера на Гончарной": {
@@ -89,6 +110,13 @@
       "futureNights": 200.0,
       "futureRevenue": 478641.77999999997,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 1020.0,
+      "otbRevenue": 1812657.5299999998,
+      "futureNights": 178.0,
+      "futureRevenue": 445729.4199999996,
+      "factDay": 21
     }
   },
   "Апартаменты Брискорн": {
@@ -112,6 +140,13 @@
       "futureNights": 47.0,
       "futureRevenue": 175857.94999999995,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 180.0,
+      "otbRevenue": 533140.9099999999,
+      "futureNights": 44.0,
+      "futureRevenue": 170319.94999999995,
+      "factDay": 21
     }
   },
   "Номера на Жуковского": {
@@ -135,6 +170,13 @@
       "futureNights": 10.0,
       "futureRevenue": 34891.380000000005,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 124.0,
+      "otbRevenue": 241954.80000000013,
+      "futureNights": 9.0,
+      "futureRevenue": 32896.380000000005,
+      "factDay": 21
     }
   },
   "Апартаменты Селект": {
@@ -158,6 +200,13 @@
       "futureNights": 105.0,
       "futureRevenue": 430953.68000000017,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 530.0,
+      "otbRevenue": 1646029.29,
+      "futureNights": 93.0,
+      "futureRevenue": 397403.9100000001,
+      "factDay": 21
     }
   },
   "Номера на Площади Восстания": {
@@ -181,6 +230,13 @@
       "futureNights": 99.0,
       "futureRevenue": 258499.08000000007,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 388.0,
+      "otbRevenue": 781200.0499999999,
+      "futureNights": 88.0,
+      "futureRevenue": 238484.07000000004,
+      "factDay": 21
     }
   },
   "Номера на Пирогова": {
@@ -204,6 +260,13 @@
       "futureNights": 39.0,
       "futureRevenue": 175567.87999999995,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 217.0,
+      "otbRevenue": 623288.0499999998,
+      "futureNights": 35.0,
+      "futureRevenue": 165598.89999999994,
+      "factDay": 21
     }
   },
   "Номера у Эрмитажа": {
@@ -227,6 +290,13 @@
       "futureNights": 26.0,
       "futureRevenue": 136418.32000000004,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 155.0,
+      "otbRevenue": 519788.64999999997,
+      "futureNights": 23.0,
+      "futureRevenue": 120815.42000000003,
+      "factDay": 21
     }
   },
   "Номера на Сенной": {
@@ -250,6 +320,13 @@
       "futureNights": 112.0,
       "futureRevenue": 341662.47,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 546.0,
+      "otbRevenue": 1245656.8699999992,
+      "futureNights": 109.0,
+      "futureRevenue": 347061.4199999999,
+      "factDay": 21
     }
   },
   "Номера на Балтийской": {
@@ -273,6 +350,13 @@
       "futureNights": 454.0,
       "futureRevenue": 727767.0299999999,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 1487.0,
+      "otbRevenue": 2285659.2200000007,
+      "futureNights": 405.0,
+      "futureRevenue": 660097.0700000001,
+      "factDay": 21
     }
   },
   "Номера на Благодатной": {
@@ -319,6 +403,13 @@
       "futureNights": 136.0,
       "futureRevenue": 579670.0300000001,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 573.0,
+      "otbRevenue": 1863689.7500000002,
+      "futureNights": 127.0,
+      "futureRevenue": 556110.5899999999,
+      "factDay": 21
     }
   },
   "Golden Hotel": {
@@ -342,6 +433,13 @@
       "futureNights": 131.0,
       "futureRevenue": 399214.68,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 666.0,
+      "otbRevenue": 1598869.7799999993,
+      "futureNights": 117.0,
+      "futureRevenue": 368685.42999999993,
+      "factDay": 21
     }
   },
   "Номера на Фонтанке": {
@@ -365,6 +463,13 @@
       "futureNights": 49.0,
       "futureRevenue": 140775.20999999996,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 268.0,
+      "otbRevenue": 659204.1900000002,
+      "futureNights": 45.0,
+      "futureRevenue": 131256.59999999998,
+      "factDay": 21
     }
   },
   "Номера в Гатчине": {
@@ -388,6 +493,13 @@
       "futureNights": 68.0,
       "futureRevenue": 120956.13,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 417.0,
+      "otbRevenue": 737843.94,
+      "futureNights": 59.0,
+      "futureRevenue": 108213.07,
+      "factDay": 21
     }
   },
   "Номера у Морского вокзала": {
@@ -411,6 +523,13 @@
       "futureNights": 13.0,
       "futureRevenue": 38703.58,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 114.0,
+      "otbRevenue": 267114.48999999993,
+      "futureNights": 13.0,
+      "futureRevenue": 38703.58,
+      "factDay": 21
     }
   },
   "Номера в Твери": {
@@ -434,6 +553,13 @@
       "futureNights": 40.0,
       "futureRevenue": 103863.3,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 245.0,
+      "otbRevenue": 587810.1600000001,
+      "futureNights": 33.0,
+      "futureRevenue": 89655.81,
+      "factDay": 21
     }
   },
   "Номера в Стрельне": {
@@ -457,6 +583,13 @@
       "futureNights": 50.0,
       "futureRevenue": 111363.63,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 376.0,
+      "otbRevenue": 727031.0899999996,
+      "futureNights": 52.0,
+      "futureRevenue": 117052.33,
+      "factDay": 21
     }
   },
   "Номера в Пушкине": {
@@ -480,6 +613,13 @@
       "futureNights": 53.0,
       "futureRevenue": 151862.13,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 597.0,
+      "otbRevenue": 1550803.4599999995,
+      "futureNights": 48.0,
+      "futureRevenue": 144588.47,
+      "factDay": 21
     }
   },
   "Номера в Петергофе": {
@@ -526,6 +666,13 @@
       "futureNights": 423.0,
       "futureRevenue": 749384.8500000002,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 2249.0,
+      "otbRevenue": 3416887.6600000015,
+      "futureNights": 400.0,
+      "futureRevenue": 728210.3500000001,
+      "factDay": 21
     }
   },
   "Номера на Репина": {
@@ -549,6 +696,13 @@
       "futureNights": 204.0,
       "futureRevenue": 514789.14999999956,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 830.0,
+      "otbRevenue": 1689665.7799999998,
+      "futureNights": 190.0,
+      "futureRevenue": 496587.2699999996,
+      "factDay": 21
     }
   },
   "Номера на Кременчугской": {
@@ -572,6 +726,13 @@
       "futureNights": 31.0,
       "futureRevenue": 90551.17999999998,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 187.0,
+      "otbRevenue": 428411.4,
+      "futureNights": 30.0,
+      "futureRevenue": 88596.17999999998,
+      "factDay": 21
     }
   },
   "Номера на Литейном": {
@@ -595,6 +756,13 @@
       "futureNights": 69.0,
       "futureRevenue": 152599.93999999997,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 263.0,
+      "otbRevenue": 491459.3899999998,
+      "futureNights": 62.0,
+      "futureRevenue": 142091.57,
+      "factDay": 21
     }
   },
   "Номера на Спортивной": {
@@ -618,6 +786,13 @@
       "futureNights": 27.0,
       "futureRevenue": 71745.84,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 180.0,
+      "otbRevenue": 340935.6000000001,
+      "futureNights": 25.0,
+      "futureRevenue": 69176.73999999999,
+      "factDay": 21
     }
   },
   "Номера на канале Грибоедова": {
@@ -641,6 +816,13 @@
       "futureNights": 292.0,
       "futureRevenue": 742150.8499999994,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 1373.0,
+      "otbRevenue": 2542995.0299999956,
+      "futureNights": 264.0,
+      "futureRevenue": 695302.1499999998,
+      "factDay": 21
     }
   },
   "Номера на Рыбинской": {
@@ -687,6 +869,13 @@
       "futureNights": 187.0,
       "futureRevenue": 357571.4600000002,
       "factDay": 20
+    },
+    "2026-12-21": {
+      "otbNights": 821.0,
+      "otbRevenue": 1326437.9699999993,
+      "futureNights": 168.0,
+      "futureRevenue": 329258.14,
+      "factDay": 21
     }
   },
   "Номера у Елагина острова": {
