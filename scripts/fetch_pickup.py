@@ -183,7 +183,7 @@ def sync_pickup():
         f"{m2[0]:04d}-{m2[1]:02d}"
     ]
 
-    # Ежедневный режим: отчётный период — один вчерашний день
+    # Отчётный день — всегда один: вчерашний
     base_date = today - datetime.timedelta(days=1)
     period_days = 1
     date_caption = f"{base_date.strftime('%d')} {MONTH_NAMES_RU[base_date.month - 1].lower()}"
@@ -221,6 +221,8 @@ def sync_pickup():
     total_cur_r = 0.0
     total_next_n = 0.0
     total_after_n = 0.0
+    all_next_nights = 0.0
+    all_next_rev = 0.0
 
     for h in hotels:
         name = h["name"]
@@ -230,10 +232,12 @@ def sync_pickup():
             continue
 
         today_by_m = {}
+        h_ok = True
         for mk, (yy, mm) in zip(month_keys, [m0, m1, m2]):
             nights, rev, status = fetch_month_otb(api_key, yy, mm)
             if status != "OK":
                 print(f"❌ {name} {mk}: {status}")
+                h_ok = False
             today_by_m[mk] = {"nights": nights, "rev": rev}
 
         h_hist = history.setdefault(name, {})
@@ -277,20 +281,20 @@ def sync_pickup():
         total_cur_r += (cur_dr or 0)
         total_next_n += (nxt_dn or 0)
         total_after_n += (aft_dn or 0)
+        all_next_nights += nxt_today["nights"]
+        all_next_rev += nxt_today["rev"]
 
-        h_hist[today_iso] = today_by_m
+        # История: храним только ПЕРВЫЙ снимок каждого дня.
+        # Повторные (ручные) запуски в течение дня историю не перезаписывают,
+        # чтобы ночной расчёт всегда шёл от стабильной утренней точки.
+        if not h_ok:
+            print(f"⚠️ {name}: снимок сегодня не сохранён в историю (были ошибки API)")
+        elif today_iso not in h_hist:
+            h_hist[today_iso] = today_by_m
 
     total_cur_adr = round(total_cur_r / total_cur_n, 0) if total_cur_n not in (0, 0.0) else 0
 
-    # Средневзвешенный ADR следующего месяца по всему портфелю
-    all_next_nights = 0.0
-    all_next_rev = 0.0
-    for h in hotels:
-        snap = history.get(h["name"], {}).get(today_iso, {})
-        n = snap.get(month_keys[1], {}).get("nights", 0)
-        r = snap.get(month_keys[1], {}).get("rev", 0)
-        all_next_nights += n
-        all_next_rev += r
+    # Средневзвешенный ADR следующего месяца по всему портфелю — из текущих снимков
     total_next_adr = round(all_next_rev / all_next_nights, 0) if all_next_nights > 0 else 0
 
     if today_iso not in month_report["dates"]:
