@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Сеть отелей Номера — Pick Up</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --bg:#0b0e14; --bg-card:#161b24; --bg-head:#1a212e; --bg-hover:#1b2230;
@@ -23,17 +26,18 @@
       background: rgba(19,23,32,.94); backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
       padding: 10px 24px; display: flex; justify-content: space-between; align-items: center;
-      position: sticky; top: 0; z-index: 30;
+      gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 30;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-icon { width: 38px; height: 44px; border-radius: 8px; background: #222; border: 1px solid rgba(212,160,23,.4); overflow: hidden; }
     .brand-icon img { width: 100%; height: 100%; object-fit: cover; }
     .title { font-size: 16px; font-weight: 700; color: var(--bright); }
     .sub { font-size: 11px; color: var(--muted); }
-    .controls { display: flex; gap: 10px; align-items: center; }
+    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     select, button, a.btn {
       padding: 7px 12px; border-radius: 7px; border: 1px solid var(--border-l);
-      background: #1a202c; color: var(--text); font-size: 13px; cursor: pointer; text-decoration: none;
+      background: #1a202c; color: var(--text); font-size: 13px; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
     }
     button.primary, a.btn.primary {
       background: rgba(212,160,23,.12); border-color: var(--gold); color: var(--gold-b); font-weight: 600;
@@ -70,11 +74,29 @@
       position: sticky; bottom: 0; z-index: 15;
     }
     tr.total-row td.sticky-col { background: rgba(212,160,23,.18) !important; z-index: 26; }
-
     .neg { color: var(--red); }
     .pos { color: var(--green); }
     .muted { color: var(--muted); }
     .group-start { border-left: 2px solid var(--border-l); }
+
+    body.exporting { --bg:#fff !important; --text:#000 !important; --bright:#000 !important; --muted:#444 !important; }
+    body.exporting header .controls { display: none !important; }
+    body.exporting .table-wrap { max-height: none !important; overflow: visible !important; background: #fff !important; border: 1px solid #999 !important; }
+    body.exporting th, body.exporting td { border-color: #bbb !important; color: #000 !important; }
+    body.exporting thead th { background: #f3f4f6 !important; color: #222 !important; }
+    body.exporting th.sticky-col, body.exporting td.sticky-col { background: #f8fafc !important; color: #000 !important; position: static !important; }
+    body.exporting tr.total-row td { background: #fef3c7 !important; color: #000 !important; position: static !important; }
+
+    @media print {
+      @page { size: A4 landscape; margin: 8mm; }
+      body { background:#fff !important; color:#000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      header, .controls { display:none !important; }
+      .container { padding: 0; }
+      .table-wrap { max-height:none !important; overflow:visible !important; border:none !important; }
+      table { font-size: 9px; }
+      th, td { padding: 3px 4px !important; border-color: #bbb !important; }
+      th.sticky-col, td.sticky-col { position: static !important; background: #f8fafc !important; color: #000 !important; }
+    }
   </style>
 </head>
 <body>
@@ -90,6 +112,9 @@
     <label for="monthSelect" style="color:var(--muted);font-size:12px;">Месяц:</label>
     <select id="monthSelect"></select>
     <button class="primary" onclick="loadData(true)">🔄 Обновить</button>
+    <button class="secondary" onclick="exportExcel()">📊 Excel</button>
+    <button class="secondary" onclick="exportPdf()">📄 PDF</button>
+    <button class="secondary" onclick="window.print()">🖨️ Печать</button>
     <a class="btn" href="./index.html">← Итоги месяца</a>
   </div>
 </header>
@@ -99,7 +124,7 @@
     <div id="metaInfo">Загрузка...</div>
     <div id="updatedInfo"></div>
   </div>
-  <div class="table-wrap">
+  <div class="table-wrap" id="pickupWrap">
     <table id="pickupTable">
       <thead id="thead"></thead>
       <tbody id="tbody"></tbody>
@@ -111,35 +136,18 @@
   const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
   let currentData = null;
 
-  function fmtNum(v) { return Number(v || 0).toLocaleString('ru-RU', { maximumFractionDigits: 0 }); }
-  function fmtSigned(v) {
-    const n = Number(v || 0);
-    if (n > 0) return '+' + fmtNum(n);
-    return fmtNum(n);
-  }
-  function prettyMonth(m) {
-    const [y, mo] = m.split('-');
-    return `${MONTH_NAMES[Number(mo)-1]} ${y}`;
-  }
-  function shortMonth(m) {
-    const [y, mo] = m.split('-');
-    return `${MONTH_NAMES[Number(mo)-1].slice(0,3).toUpperCase()}`;
-  }
-  function shortDate(iso) {
-    const [, m, d] = iso.split('-');
-    return `${d}.${m}`;
-  }
+  function fmtNum(v){ return Number(v||0).toLocaleString('ru-RU',{maximumFractionDigits:0}); }
+  function fmtSigned(v){ const n=Number(v||0); return n>0 ? '+'+fmtNum(n) : fmtNum(n); }
+  function prettyMonth(m){ const [y,mo]=m.split('-'); return `${MONTH_NAMES[Number(mo)-1]} ${y}`; }
+  function shortMonth(m){ const [y,mo]=m.split('-'); return MONTH_NAMES[Number(mo)-1].slice(0,3).toUpperCase(); }
+  function shortDate(iso){ const [,m,d]=iso.split('-'); return `${d}.${m}`; }
 
   async function initMonths() {
     const resp = await fetch('./data/pickup/index.json?t=' + Date.now());
     const months = await resp.json();
     const select = document.getElementById('monthSelect');
     select.innerHTML = '';
-    months.forEach(m => {
-      const o = document.createElement('option');
-      o.value = m; o.textContent = prettyMonth(m);
-      select.appendChild(o);
-    });
+    months.forEach(m => { const o=document.createElement('option'); o.value=m; o.textContent=prettyMonth(m); select.appendChild(o); });
     if (months.length) loadData(false);
   }
 
@@ -158,24 +166,16 @@
     const [curM, nextM, afterM] = d.months;
 
     document.getElementById('metaInfo').innerHTML =
-      `Месяц отчёта: <b>${prettyMonth(d.month)}</b> • Колонок по датам: <b>${dates.length}</b>`;
+      `Месяц отчёта: <b>${prettyMonth(d.month)}</b> • Дат в таблице: <b>${dates.length}</b>`;
     document.getElementById('updatedInfo').textContent = 'Обновлено: ' + new Date().toLocaleString('ru-RU');
 
-    const cCur = shortMonth(curM);
-    const cNext = shortMonth(nextM);
-    const cAfter = shortMonth(afterM);
+    const cCur = shortMonth(curM), cNext = shortMonth(nextM), cAfter = shortMonth(afterM);
 
     let head1 = `<tr><th class="sticky-col" rowspan="2">Объект</th>`;
     let head2 = `<tr>`;
-    dates.forEach((iso, idx) => {
+    dates.forEach(iso => {
       head1 += `<th colspan="5" class="group-start" style="text-align:center;">${shortDate(iso)}</th>`;
-      head2 += `
-        <th class="group-start">${cCur}</th>
-        <th>${cCur} ADR</th>
-        <th>${cNext}</th>
-        <th>${cNext} ADR</th>
-        <th>${cAfter}</th>
-      `;
+      head2 += `<th class="group-start">${cCur}</th><th>${cCur} ADR</th><th>${cNext}</th><th>${cNext} ADR</th><th>${cAfter}</th>`;
     });
     head1 += `</tr>`;
     head2 += `</tr>`;
@@ -185,14 +185,12 @@
       let cells = `<td class="sticky-col">${h.name}</td>`;
       dates.forEach(iso => {
         const c = (h.byDate && h.byDate[iso]) || {};
-        const cls = (v) => Number(v || 0) < 0 ? 'neg' : (Number(v || 0) > 0 ? 'pos' : 'muted');
-        cells += `
-          <td class="group-start ${cls(c.curNights)}">${fmtSigned(c.curNights)}</td>
-          <td>${fmtNum(c.curAdr)}</td>
-          <td class="${cls(c.nextNights)}">${fmtSigned(c.nextNights)}</td>
-          <td>${fmtNum(c.nextAdr)}</td>
-          <td class="${cls(c.afterNights)}">${fmtSigned(c.afterNights)}</td>
-        `;
+        const cls = v => Number(v||0)<0?'neg':(Number(v||0)>0?'pos':'muted');
+        cells += `<td class="group-start ${cls(c.curNights)}">${fmtSigned(c.curNights)}</td>
+                  <td>${fmtNum(c.curAdr)}</td>
+                  <td class="${cls(c.nextNights)}">${fmtSigned(c.nextNights)}</td>
+                  <td>${fmtNum(c.nextAdr)}</td>
+                  <td class="${cls(c.afterNights)}">${fmtSigned(c.afterNights)}</td>`;
       });
       return `<tr>${cells}</tr>`;
     }).join('');
@@ -200,20 +198,8 @@
     let totalCells = `<td class="sticky-col">Итого прирост</td>`;
     dates.forEach(iso => {
       const t = (d.totals && d.totals[iso]) || {};
-      totalCells += `
-        <td class="group-start">${fmtSigned(t.curNights)}</td>
-        <td>${fmtNum(t.curAdr)}</td>
-        <td>${fmtSigned(t.nextNights)}</td>
-        <td>${fmtNum(t.nextAdr)}</td>
-        <td>${fmtSigned(t.afterNights)}</td>
-      `;
-    });
-
-    document.getElementById('tbody').innerHTML = rowsHtml + `<tr class="total-row">${totalCells}</tr>`;
-  }
-
-  document.getElementById('monthSelect').addEventListener('change', () => loadData(false));
-  initMonths();
-</script>
-</body>
-</html>
+      totalCells += `<td class="group-start">${fmtSigned(t.curNights)}</td>
+                     <td>${fmtNum(t.curAdr)}</td>
+                     <td>${fmtSigned(t.nextNights)}</td>
+                     <td>${fmtNum(t.nextAdr)}</td>
+                     <
