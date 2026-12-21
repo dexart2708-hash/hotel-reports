@@ -4,9 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Сеть отелей Номера — Pick Up</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --bg:#0b0e14; --bg-card:#161b24; --bg-head:#1a212e; --bg-hover:#1b2230;
@@ -79,25 +76,6 @@
     .pos { color: var(--green); }
     .muted { color: var(--muted); }
     .group-start { border-left: 2px solid var(--border-l); }
-
-    body.exporting { --bg:#fff !important; --text:#000 !important; --bright:#000 !important; --muted:#444 !important; }
-    body.exporting header .controls { display: none !important; }
-    body.exporting .table-wrap { max-height: none !important; overflow: visible !important; background: #fff !important; border: 1px solid #999 !important; }
-    body.exporting th, body.exporting td { border-color: #bbb !important; color: #000 !important; }
-    body.exporting thead th { background: #f3f4f6 !important; color: #222 !important; }
-    body.exporting th.sticky-col, body.exporting td.sticky-col { background: #f8fafc !important; color: #000 !important; position: static !important; }
-    body.exporting tr.total-row td { background: #fef3c7 !important; color: #000 !important; position: static !important; }
-
-    @media print {
-      @page { size: A4 landscape; margin: 6mm; }
-      body { background:#fff !important; color:#000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      header, .controls { display:none !important; }
-      .container { padding: 0; }
-      .table-wrap { max-height:none !important; overflow:visible !important; border:none !important; }
-      table { font-size: 9px; }
-      th, td { padding: 3px 4px !important; border-color: #bbb !important; }
-      th.sticky-col, td.sticky-col { position: static !important; background: #f8fafc !important; color: #000 !important; }
-    }
   </style>
 </head>
 <body>
@@ -114,8 +92,6 @@
     <select id="monthSelect"></select>
     <button class="primary" onclick="loadData(true)">🔄 Обновить</button>
     <button class="secondary" onclick="exportExcel()">📊 Excel</button>
-    <button class="secondary" onclick="exportPdf()">📄 PDF</button>
-    <button class="secondary" onclick="window.print()">🖨️ Печать</button>
     <a class="btn" href="./index.html">← Итоги месяца</a>
   </div>
 </header>
@@ -211,9 +187,31 @@
     document.getElementById('tbody').innerHTML = rowsHtml + `<tr class="total-row">${totalCells}</tr>`;
   }
 
-  function exportExcel() {
+  /* === ЭКСПОРТ В EXCEL: готовый файл из data/pickup/excel, иначе CSV === */
+  async function exportExcel() {
     if (!currentData) return;
+    const month = currentData.month;
+    // 1) Пробуем готовый Excel, который собрал воркфлоу
+    try {
+      const resp = await fetch(`./data/pickup/excel/${month}.xlsx`, { cache: 'no-store' });
+      if (resp.ok) {
+        const blob = await resp.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `PickUp_${prettyMonth(month).replace(' ', '_')}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        return;
+      }
+    } catch (e) { /* файла нет — уходим в CSV */ }
+
+    // 2) Резерв: прежний CSV
+    exportCsv();
+  }
+
+  function exportCsv() {
     const d = currentData;
+    if (!d) return;
     const dates = d.dates || [];
     const [curM, nextM, afterM] = d.months;
     const cCur = shortMonth(curM), cNext = shortMonth(nextM), cAfter = shortMonth(afterM);
@@ -253,23 +251,6 @@
     a.download = `pickup_${d.month}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
-  }
-
-  function exportPdf() {
-    if (!currentData) return;
-    const el = document.getElementById('pickupWrap');
-    document.body.classList.add('exporting');
-    setTimeout(() => {
-      const opt = {
-        margin: 6,
-        filename: `pickup_${currentData.month}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
-        pagebreak: { mode: ['css', 'legacy'] }
-      };
-      html2pdf().set(opt).from(el).save().finally(() => document.body.classList.remove('exporting'));
-    }, 100);
   }
 
   document.getElementById('monthSelect').addEventListener('change', () => loadData(false));
