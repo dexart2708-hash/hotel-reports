@@ -176,6 +176,19 @@ def resolve_param(default, candidates):
     return default
 
 
+def hotel_in_dashboard(base, month):
+    """
+    Решает, входит ли отель в дашборд (план/прогноз) для данного месяца.
+    - без dashboardFrom — как раньше, входит во все месяцы;
+    - с dashboardFrom (строка YYYY-MM) — входит только в месяцах
+      от указанного и позже. До этой даты отель живёт только в пикапе.
+    """
+    dash_from = str(base.get("dashboardFrom") or "").strip()
+    if not dash_from:
+        return True
+    return month >= dash_from
+
+
 def build_by_month():
     api_keys = get_api_keys()
 
@@ -210,6 +223,10 @@ def build_by_month():
             hotels_list = []
 
             for name, base in base_by_name.items():
+                # Дашборд-фильтр: отели, вступающие в план с определённого месяца
+                if not hotel_in_dashboard(base, month):
+                    continue
+
                 month_data = month_map.get(name, {})
                 if not isinstance(month_data, dict):
                     month_data = {}
