@@ -183,15 +183,10 @@ def sync_pickup():
         f"{m2[0]:04d}-{m2[1]:02d}"
     ]
 
-    if today.weekday() == 0:  # Monday
-        base_date = today - datetime.timedelta(days=2)  # Saturday
-        period_days = 2
-        prev_day = today - datetime.timedelta(days=1)
-        date_caption = f"{base_date.strftime('%d')}–{prev_day.strftime('%d')} {MONTH_NAMES_RU[base_date.month - 1].lower()}"
-    else:
-        base_date = today - datetime.timedelta(days=1)
-        period_days = 1
-        date_caption = f"{base_date.strftime('%d')} {MONTH_NAMES_RU[base_date.month - 1].lower()}"
+    # Ежедневный режим: отчётный период — один вчерашний день
+    base_date = today - datetime.timedelta(days=1)
+    period_days = 1
+    date_caption = f"{base_date.strftime('%d')} {MONTH_NAMES_RU[base_date.month - 1].lower()}"
     base_iso = base_date.isoformat()
 
     pickup_month_file = os.path.join(PICKUP_DIR, f"{month_keys[0]}.json")
