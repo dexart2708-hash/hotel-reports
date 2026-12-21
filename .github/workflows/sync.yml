@@ -39,7 +39,7 @@ jobs:
 
       - name: Export Excel
         run: python scripts/export_excel.py
-        
+             python scripts/export_pickup_excel.py
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
