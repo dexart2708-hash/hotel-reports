@@ -58,7 +58,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 4379.0,
+          "nextAdr": 4363.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -71,7 +71,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 3992.0,
+          "nextAdr": 3937.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -408,7 +408,7 @@
       "curNights": 0.0,
       "curAdr": 0,
       "nextNights": 0.0,
-      "nextAdr": 3894.0,
+      "nextAdr": 3893.0,
       "afterNights": 0.0,
       "periodDays": 2
     }
