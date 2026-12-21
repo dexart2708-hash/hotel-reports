@@ -522,10 +522,31 @@
     renderHeatmap(d);
   }
 
-  /* === ЭКСПОРТ В EXCEL (CSV с BOM) === */
-  function exportExcel() {
+  /* === ЭКСПОРТ В EXCEL: готовый файл из data/excel, иначе CSV === */
+  async function exportExcel() {
     if (!currentData) return;
+    const month = currentData.month;
+    // 1) Пробуем готовый Excel, который собрал воркфлоу
+    try {
+      const resp = await fetch(`./data/excel/${month}.xlsx`, { cache: 'no-store' });
+      if (resp.ok) {
+        const blob = await resp.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `Итоги_${prettyMonth(month).replace(' ', '_')}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        return;
+      }
+    } catch (e) { /* файла нет — уходим в CSV */ }
+
+    // 2) Резерв: прежний CSV
+    exportCsv();
+  }
+
+  function exportCsv() {
     const d = currentData;
+    if (!d) return;
     const rows = [];
     rows.push([
       'Объект','Дней в мес.','Номеров','НН доступных','Загрузка, %','НН проданы',
