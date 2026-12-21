@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Сеть отелей Номера — Итоги по отелям</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --bg: #0b0e14;
@@ -58,17 +61,18 @@
     .brand-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .brand-title { margin: 0; font-size: 17px; font-weight: 700; color: var(--text-bright); letter-spacing: 0.2px; line-height: 1.2; }
     .brand-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .controls label { color: var(--muted); font-size: 13px; }
-    select, button {
-      padding: 8px 14px; border-radius: 7px; border: 1px solid var(--border-light);
+    select, button, a.btn {
+      padding: 8px 13px; border-radius: 7px; border: 1px solid var(--border-light);
       background: #1a202c; color: var(--text); font-size: 13px; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
       transition: border-color 0.15s, background 0.15s, color 0.15s;
     }
     select:hover, select:focus { outline: none; border-color: var(--gold); }
-    button.primary { background: var(--gold-bg); border-color: var(--gold); color: var(--gold-bright); font-weight: 600; }
-    button.primary:hover { background: rgba(212, 160, 23, 0.22); }
-    button.secondary { background: #1a202c; }
+    button.primary, a.btn.primary { background: var(--gold-bg); border-color: var(--gold); color: var(--gold-bright); font-weight: 600; }
+    button.primary:hover, a.btn.primary:hover { background: rgba(212, 160, 23, 0.22); }
+    button.secondary, a.btn.secondary { background: #1a202c; }
     button:disabled { opacity: 0.5; cursor: default; }
 
     .container { max-width: 1600px; margin: 0 auto; padding: 16px 24px 30px; }
@@ -88,7 +92,6 @@
     .kpi .value { font-size: 21px; font-weight: 700; color: var(--text-bright); font-variant-numeric: tabular-nums; }
     .kpi .sub { font-size: 12px; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
 
-    /* Панель heatmap */
     .panel {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
       padding: 14px 18px; margin-bottom: 16px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
@@ -154,7 +157,6 @@
     .status-warn { color: var(--orange-text); font-size: 11px; display: block; white-space: normal; max-width: 200px; margin-left: auto; font-weight: 400; }
     .status-err { color: var(--red-text); }
 
-    /* Модалка настроек */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(5, 8, 14, 0.78); z-index: 60;
       display: none; align-items: center; justify-content: center; padding: 20px;
@@ -203,6 +205,36 @@
       background: rgba(239,68,68,.12); color: var(--red-text);
       border: 1px solid rgba(239,68,68,.35); padding: 5px 8px; border-radius: 5px; cursor: pointer;
     }
+
+    /* Печать и экспорт */
+    body.exporting {
+      --text: #000 !important; --text-bright: #000 !important; --muted: #444 !important;
+      --bg-card: #fff !important; --bg-table-head: #f3f4f6 !important;
+      --border: #bbb !important; --border-light: #999 !important;
+    }
+    body.exporting .controls, body.exporting header button,
+    body.exporting .controls select { visibility: hidden; }
+    body.exporting .panel, body.exporting .table-wrap {
+      box-shadow: none !important;
+      border: 1px solid #999 !important;
+      max-height: none !important;
+      overflow: visible !important;
+      background: #fff !important;
+    }
+    body.exporting .kpi { box-shadow: none !important; border-color: #999 !important; background: #fff !important; }
+
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body { background: #fff !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      header, .controls, .modal-backdrop { display: none !important; }
+      .container { max-width: none; padding: 0; }
+      .table-wrap { max-height: none !important; overflow: visible !important; border: none !important; box-shadow: none !important; }
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+      .kpi, .panel { break-inside: avoid; background: #fff !important; border-color: #ccc !important; }
+      table { min-width: 0 !important; width: 100%; font-size: 10px; }
+      th, td { padding: 4px 5px !important; }
+      tr.total-row td { background: #fef3c7 !important; color: #000 !important; }
+    }
   </style>
 </head>
 <body>
@@ -219,6 +251,10 @@
     <label for="monthSelect">Месяц:</label>
     <select id="monthSelect"></select>
     <button class="primary" onclick="loadSelectedMonth(true)">🔄 Обновить экран</button>
+    <button class="secondary" onclick="exportExcel()" title="Скачать Excel/CSV">📊 Excel</button>
+    <button class="secondary" onclick="exportPdf()" title="Скачать PDF">📄 PDF</button>
+    <button class="secondary" onclick="window.print()" title="Печать">🖨️ Печать</button>
+    <a class="btn secondary" href="./pickup.html">📈 Pick Up</a>
     <button class="secondary" onclick="openSettings()">⚙️ Настройки</button>
   </div>
 </header>
@@ -246,7 +282,7 @@
   </div>
 
   <div class="table-wrap">
-    <table>
+    <table id="mainTable">
       <thead>
         <tr>
           <th>Объект</th><th>Дней в мес.</th><th>Номеров</th><th>НН доступных</th>
@@ -331,88 +367,47 @@
 </div>
 
 <script>
-  /* ==================== КОНФИГУРАЦИЯ GITHUB ==================== */
   const GH_OWNER = 'dexart2708-hash';
   const GH_REPO = 'hotel-reports';
   const GH_BRANCH = 'main';
   const SYNC_WORKFLOW = 'sync.yml';
   const TOKEN_KEY = 'gh_pat';
-  /* =========================================================== */
 
   const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
   let currentData = null;
   const monthCache = {};
   let allMonthsList = [];
+  let settingsCfg = null, settingsSha = null, settingsMonthKey = null, settingsRows = [];
 
-  let settingsCfg = null;
-  let settingsSha = null;
-  let settingsMonthKey = null;
-  let settingsRows = [];
-
-  function prettyMonth(m) {
-    const [y, mo] = m.split('-');
-    return `${MONTH_NAMES[Number(mo)-1]} ${y}`;
-  }
+  function prettyMonth(m) { const [y, mo] = m.split('-'); return `${MONTH_NAMES[Number(mo)-1]} ${y}`; }
   function fmtNum(v){return Number(v||0).toLocaleString('ru-RU',{maximumFractionDigits:0});}
   function fmtPct(v){return (Number(v||0)*100).toFixed(0)+'%';}
-  function pctBadgeClass(v){
-    const p = Number(v||0)*100;
-    if(p<65)return'badge-red';
-    if(p<75)return'badge-orange';
-    if(p<100)return'badge-yellow';
-    return'badge-green';
-  }
+  function pctBadgeClass(v){ const p=Number(v||0)*100; if(p<65)return'badge-red'; if(p<75)return'badge-orange'; if(p<100)return'badge-yellow'; return'badge-green'; }
 
-  /* ==================== ЗАГРУЗКА ДАННЫХ ==================== */
   async function fetchMonthJson(month, forceRefresh) {
     if (!forceRefresh && monthCache[month]) return monthCache[month];
     const url = forceRefresh ? `./data/${month}.json?t=${Date.now()}` : `./data/${month}.json`;
-    const opts = forceRefresh ? { cache: 'no-store' } : { cache: 'default' };
-    const resp = await fetch(url, opts);
+    const resp = await fetch(url, forceRefresh ? { cache: 'no-store' } : { cache: 'default' });
     if (!resp.ok) throw new Error('Нет данных за ' + month);
     const data = await resp.json();
     monthCache[month] = data;
     return data;
   }
 
-  function prefetchOtherMonths(loadedMonth) {
-    const pending = allMonthsList.filter(m => m !== loadedMonth && !monthCache[m]);
-    if (!pending.length) return;
-    let i = 0;
-    function next() {
-      if (i >= pending.length) return;
-      const m = pending[i++];
-      fetchMonthJson(m, false).catch(() => {}).finally(() => setTimeout(next, 80));
-    }
-    setTimeout(next, 300);
-  }
-
   async function initMonths() {
     try {
       const resp = await fetch('./data/index.json', { cache: 'default' });
-      if (!resp.ok) throw new Error('Нет файла data/index.json');
       const months = await resp.json();
       allMonthsList = months;
-
       const select = document.getElementById('monthSelect');
       select.innerHTML = '';
-      months.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m;
-        opt.textContent = prettyMonth(m);
-        select.appendChild(opt);
-      });
-
+      months.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = prettyMonth(m); select.appendChild(o); });
       if (months.length) {
         const now = new Date();
-        const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const curMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
         if (months.includes(curMonth)) select.value = curMonth;
-        else {
-          const pastOrEqual = months.filter(m => m <= curMonth).sort().reverse();
-          select.value = pastOrEqual.length ? pastOrEqual[0] : months[0];
-        }
+        else { const past = months.filter(m => m <= curMonth).sort().reverse(); select.value = past.length ? past[0] : months[0]; }
         await loadSelectedMonth(false);
-        prefetchOtherMonths(select.value);
       } else {
         document.getElementById('metaInfo').textContent = 'В базе пока нет отчётов.';
       }
@@ -424,486 +419,54 @@
   async function loadSelectedMonth(forceRefresh) {
     const month = document.getElementById('monthSelect').value;
     if (!month) return;
-
-    if (!forceRefresh && monthCache[month]) {
-      currentData = monthCache[month];
-      render();
-      return;
-    }
-    if (forceRefresh) {
-      document.getElementById('metaInfo').textContent = 'Обновление...';
-    }
-    try {
-      currentData = await fetchMonthJson(month, forceRefresh);
-      render();
-      if (forceRefresh) prefetchOtherMonths(month);
-    } catch (e) {
-      document.getElementById('metaInfo').textContent = 'Ошибка: ' + e.message;
-    }
+    if (!forceRefresh && monthCache[month]) { currentData = monthCache[month]; render(); return; }
+    if (forceRefresh) document.getElementById('metaInfo').textContent = 'Обновление...';
+    try { currentData = await fetchMonthJson(month, forceRefresh); render(); }
+    catch (e) { document.getElementById('metaInfo').textContent = 'Ошибка: ' + e.message; }
   }
 
-  /* ==================== ПРОГНОЗ TOOLTIP ==================== */
-  function forecastTooltip(h, d) {
-    const futureAdr = h.futureAdr !== undefined ? h.futureAdr : h.adr;
-    const extraNights = h.extraNights !== undefined ? h.extraNights : 0;
-    const extraRev = h.extraRevenue !== undefined ? h.extraRevenue : 0;
-    const ff = h.forecastFactor !== undefined ? h.forecastFactor : 0.925;
-    const lmFactor = h.lastMinuteAdrFactor !== undefined ? h.lastMinuteAdrFactor : 0.8;
-    const minPrice = h.minPrice !== undefined ? h.minPrice : 0;
-    const lmAdr = h.lastMinuteAdr !== undefined ? h.lastMinuteAdr : futureAdr * lmFactor;
-    const pace = h.paceOccupancy !== undefined ? h.paceOccupancy : h.occupancy;
-    const historyDays = h.historyDays || 0;
-    const pickupPerDay = h.pickupNightsPerDay || 0;
-    const pickupAdr = h.pickupAdr || 0;
-    const pickupExtra = h.pickupExtraNights || 0;
-    const paceExtra = h.paceExtraNights || 0;
-    const discountPct = Math.round((1 - lmFactor) * 100);
-
-    const lines = [
-      `Факт (день ${d.factDay} из ${d.daysInMonth}): ${fmtNum(h.factRevenue || h.revenue)} ₽ (${fmtNum(h.factNights || h.soldNights)} НН)`,
-      `Уже в брони на остаток (${d.remDays} дн.): ${fmtNum(h.futureRevenue || 0)} ₽ (${fmtNum(h.futureNights || 0)} НН)`,
-      `Гарантированная база OTB: ${fmtNum(h.otbRevenue || h.revenue)} ₽${Number(h.plan) > 0 ? ` (${fmtPct(h.otbPctPlan || h.pctPlan)} плана)` : ' (план не задан)'}`,
-      `Свободно на остаток: ${fmtNum(h.futureFreeNights || 0)} НН`,
-      ``
-    ];
-    if (historyDays > 0) {
-      lines.push(`— СКОРОСТЬ БРОНЕЙ (PICKUP за ${historyDays} дн.) —`);
-      lines.push(`Прирост: +${fmtNum(pickupPerDay)} НН/день`);
-      if (pickupAdr > 0) lines.push(`Средний ADR новых броней: ${fmtNum(pickupAdr)} ₽`);
-      lines.push(`Ожидаемая дозагрузка (pickup): ${fmtNum(pickupExtra)} НН`);
-    } else {
-      lines.push(`— PICKUP —`);
-      lines.push(`История ещё не накоплена (появится через 1–7 дней)`);
-    }
-    lines.push(`— ТЕМП ЗАГРУЗКИ (PACE) —`);
-    lines.push(`Темп за прошедшие дни: ${fmtPct(pace)}`);
-    lines.push(`Ожидаемая дозагрузка (pace): ${fmtNum(paceExtra)} НН`);
-    lines.push(``);
-    lines.push(`— ЦЕНА И ИТОГ —`);
-    lines.push(`ADR забронированного остатка: ${fmtNum(futureAdr)} ₽`);
-    if (pickupAdr > 0 && historyDays > 0) {
-      const minLine = minPrice > 0 ? `, порог ${fmtNum(minPrice)} ₽` : '';
-      lines.push(`Цена дозагрузки (по pickup-ADR${minLine}): ${fmtNum(lmAdr)} ₽`);
-    } else {
-      const minLine = minPrice > 0 ? `, но не ниже ${fmtNum(minPrice)} ₽` : '';
-      lines.push(`Цена дозагрузки (скидка ${discountPct}%${minLine}): ${fmtNum(lmAdr)} ₽`);
-    }
-    lines.push(`Дозагрузка в прогнозе (коэф. ${ff}): ${fmtNum(extraNights)} НН ≈ ${fmtNum(extraRev)} ₽`);
-    if (Number(h.plan) > 0) {
-      lines.push(`ИТОГОВЫЙ ПРОГНОЗ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (${fmtPct(h.forecastPctPlan || h.pctPlan)} плана)`);
-    } else {
-      lines.push(`ИТОГОВЫЙ ПРОГНОЗ ВЫРУЧКИ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽ (план не задан)`);
-    }
-    return lines.join('\n');
-  }
-
-  /* ==================== HEATMAP ==================== */
-  function heatColor(occ) {
-    if (occ >= 0.75) return '#15803d';
-    if (occ >= 0.55) return '#166534';
-    if (occ >= 0.35) return '#713f12';
-    return '#1e293b';
-  }
-
+  function heatColor(occ){ if(occ>=0.75)return'#15803d'; if(occ>=0.55)return'#166534'; if(occ>=0.35)return'#713f12'; return'#1e293b'; }
   function renderHeatmap(d) {
     const el = document.getElementById('heatmap');
-    if (!d.daily || !d.daily.length) {
-      el.innerHTML = '<div class="chart-empty" style="grid-column:1/-1;">Дневная статистика появится после синхронизации</div>';
-      return;
-    }
+    if (!d.daily || !d.daily.length) { el.innerHTML = '<div class="chart-empty" style="grid-column:1/-1;">Дневная статистика появится после синхронизации</div>'; return; }
     const rooms = Number(d.total.rooms || 0);
     el.innerHTML = d.daily.map(x => {
       const occ = rooms > 0 ? (Number(x.nights || 0) / rooms) : 0;
-      const color = heatColor(occ);
-      const title = `${x.day} число\nЗагрузка: ${fmtPct(occ)}\nНомеро-ночей: ${fmtNum(x.nights)} / ${fmtNum(rooms)}\nВыручка: ${fmtNum(x.revenue)} ₽`;
-      const futureCls = x.isPast ? '' : ' future';
-      return `<div class="heat-cell${futureCls}" style="background:${color};" title="${title.replace(/"/g,'&quot;')}">
-        <span class="d">${x.day}</span>
-        <span>${(occ*100).toFixed(0)}%</span>
+      const title = `${x.day} число\nЗагрузка: ${fmtPct(occ)}\nНН: ${fmtNum(x.nights)} / ${fmtNum(rooms)}\nВыручка: ${fmtNum(x.revenue)} ₽`;
+      return `<div class="heat-cell${x.isPast?'':' future'}" style="background:${heatColor(occ)};" title="${title.replace(/"/g,'&quot;')}">
+        <span class="d">${x.day}</span><span>${(occ*100).toFixed(0)}%</span>
       </div>`;
     }).join('');
   }
 
-  /* ==================== ОСНОВНОЙ РЕНДЕР ==================== */
-  function render() {
-    const d = currentData;
-    const t = d.total;
+  function forecastTooltip(h, d) {
+    const extraN = h.extraNights || 0, extraR = h.extraRevenue || 0;
+    const ff = h.forecastFactor !== undefined ? h.forecastFactor : 0.925;
+    const lm = h.lastMinuteAdr || h.adr;
+    return [
+      `Факт + брони (OTB): ${fmtNum(h.otbRevenue || h.revenue)} ₽ (${fmtNum(h.otbNights || h.soldNights)} НН)`,
+      `Свободно на остаток: ${fmtNum(h.futureFreeNights || 0)} НН`,
+      `Темп загрузки: ${fmtPct(h.paceOccupancy || h.occupancy)}`,
+      `Цена дозагрузки: ${fmtNum(lm)} ₽`,
+      `Дозагрузка (коэф. ${ff}): ${fmtNum(extraN)} НН ≈ ${fmtNum(extraR)} ₽`,
+      `ИТОГОВЫЙ ПРОГНОЗ: ${fmtNum(h.forecastRevenue || h.revenue)} ₽`
+    ].join('\n');
+  }
 
+  function render() {
+    const d = currentData, t = d.total;
     const hasTotalPlan = Number(t.plan) > 0;
     const totFcPct = t.forecastPctPlan !== undefined ? t.forecastPctPlan : t.pctPlan;
     const totFcRev = t.forecastRevenue !== undefined ? t.forecastRevenue : t.revenue;
 
     document.getElementById('metaInfo').innerHTML =
-      `Месяц: <b>${prettyMonth(d.month)}</b> • Дней в месяце: <b>${d.daysInMonth}</b>` +
-      (typeof d.factDay === 'number'
-        ? ` • Прошло: <b>${d.factDay}</b> дн., осталось: <b>${d.daysInMonth - d.factDay}</b> дн.`
-        : '');
+      `Месяц: <b>${prettyMonth(d.month)}</b> • Дней: <b>${d.daysInMonth}</b>` +
+      (typeof d.factDay === 'number' ? ` • Прошло: <b>${d.factDay}</b>, осталось: <b>${d.daysInMonth - d.factDay}</b>` : '');
     document.getElementById('updatedInfo').textContent = 'Синхронизировано: ' + (d.updatedAt || '—');
 
-    const planKpiHtml = hasTotalPlan
-      ? `
-        <div class="kpi kpi-highlight">
-          <div class="label">Выполнение плана (факт)</div>
-          <div class="value"><span class="badge ${pctBadgeClass(t.pctPlan)}" style="font-size:17px;padding:4px 10px;">${fmtPct(t.pctPlan)}</span></div>
-          <div class="sub">Отклонение: ${fmtNum(t.revenue - t.plan)} ₽</div>
-        </div>
-        <div class="kpi kpi-forecast">
-          <div class="label">Прогноз выполнения</div>
-          <div class="value"><span class="badge badge-forecast" style="font-size:17px;padding:4px 10px;">${fmtPct(totFcPct)}</span></div>
-          <div class="sub">Прогноз: ${fmtNum(totFcRev)} ₽</div>
-        </div>
-      `
-      : `
-        <div class="kpi kpi-highlight">
-          <div class="label">План на месяц</div>
-          <div class="value"><span class="badge badge-na" style="font-size:17px;padding:4px 10px;">—</span></div>
-          <div class="sub">План пока не задан</div>
-        </div>
-        <div class="kpi kpi-forecast">
-          <div class="label">Прогноз выручки</div>
-          <div class="value">${fmtNum(totFcRev)} ₽</div>
-          <div class="sub">Следим за выручкой без % плана</div>
-        </div>
-      `;
-
-    document.getElementById('kpiGrid').innerHTML = `
-      <div class="kpi">
-        <div class="label">Общая выручка</div>
-        <div class="value">${fmtNum(t.revenue)} ₽</div>
-        <div class="sub">${hasTotalPlan ? 'План: ' + fmtNum(t.plan) + ' ₽' : 'Факт + брони (OTB)'}</div>
-      </div>
-      ${planKpiHtml}
-      <div class="kpi">
-        <div class="label">Общий ADR</div>
-        <div class="value">${fmtNum(t.adr)} ₽</div>
-        <div class="sub">RevPAR: ${fmtNum(t.revpar)} ₽</div>
-      </div>
-      <div class="kpi">
-        <div class="label">Загрузка средняя</div>
-        <div class="value">${fmtPct(t.occupancy)}</div>
-        <div class="sub">${fmtNum(t.soldNights)} / ${fmtNum(t.availableNights)} НН</div>
-      </div>
-      <div class="kpi">
-        <div class="label">Прирост к 2025</div>
-        <div class="value">${t.rev2025 ? ((t.yoy >= 0 ? '+' : '') + fmtPct(t.yoy)) : '—'}</div>
-        <div class="sub">2025: ${fmtNum(t.rev2025)} ₽</div>
-      </div>
-      <div class="kpi">
-        <div class="label">Номерной фонд</div>
-        <div class="value">${fmtNum(t.rooms)}</div>
-        <div class="sub">Объектов: ${d.hotels.length}</div>
-      </div>
-    `;
-
-    const rowsHtml = d.hotels.map(h => {
-      const hasRev2025 = Number(h.rev2025) > 0;
-      const hasPlan = Number(h.plan) > 0;
-      const yoyStr = hasRev2025 ? ((h.yoy >= 0 ? '+' : '') + fmtPct(h.yoy)) : '—';
-      const statusHtml = h.status && h.status !== 'OK'
-        ? `<span class="status-warn ${h.ok ? '' : 'status-err'}">${h.status}</span>` : '';
-
-      const fcPct = h.forecastPctPlan !== undefined ? h.forecastPctPlan : h.pctPlan;
-      const fcTip = forecastTooltip(h, d).replace(/"/g, '&quot;');
-      const pctPlanHtml = hasPlan
-        ? `<span class="badge ${pctBadgeClass(h.pctPlan)}">${fmtPct(h.pctPlan)}</span>`
-        : `<span class="badge badge-na">—</span>`;
-      const forecastHtml = `<span class="badge badge-forecast" title="${fcTip}">${hasPlan ? fmtPct(fcPct) : '—'}</span>`;
-
-      return `
-        <tr>
-          <td>${h.name}${statusHtml}</td>
-          <td>${d.daysInMonth}</td>
-          <td>${fmtNum(h.rooms)}</td>
-          <td>${fmtNum(h.availableNights)}</td>
-          <td>${fmtPct(h.occupancy)}</td>
-          <td>${fmtNum(h.soldNights)}</td>
-          <td>${fmtNum(h.adr)}</td>
-          <td>${fmtNum(h.revpar)}</td>
-          <td><b>${fmtNum(h.revenue)}</b></td>
-          <td>${hasPlan ? fmtNum(h.plan) : '—'}</td>
-          <td>${pctPlanHtml}</td>
-          <td>${forecastHtml}</td>
-          <td>${hasRev2025 ? fmtNum(h.rev2025) : '—'}</td>
-          <td style="color:${hasRev2025 ? (h.yoy >= 0 ? 'var(--green-text)' : 'var(--red-text)') : 'var(--muted)'};font-weight:600;">${yoyStr}</td>
-        </tr>
-      `;
-    }).join('');
-
-    const totalRowHtml = `
-      <tr class="total-row">
-        <td>ИТОГО</td><td>${d.daysInMonth}</td><td>${fmtNum(t.rooms)}</td><td>${fmtNum(t.availableNights)}</td>
-        <td>${fmtPct(t.occupancy)}</td><td>${fmtNum(t.soldNights)}</td><td>${fmtNum(t.adr)}</td><td>${fmtNum(t.revpar)}</td>
-        <td>${fmtNum(t.revenue)}</td>
-        <td>${hasTotalPlan ? fmtNum(t.plan) : '—'}</td>
-        <td>${hasTotalPlan ? fmtPct(t.pctPlan) : '—'}</td>
-        <td>${hasTotalPlan ? fmtPct(totFcPct) : '—'}</td>
-        <td>${t.rev2025 ? fmtNum(t.rev2025) : '—'}</td>
-        <td>${t.rev2025 ? ((t.yoy >= 0 ? '+' : '') + fmtPct(t.yoy)) : '—'}</td>
-      </tr>
-    `;
-    document.getElementById('tableBody').innerHTML = rowsHtml + totalRowHtml;
-
-    renderHeatmap(d);
-  }
-
-  /* ==================== РЕДАКТИРОВАНИЕ (GitHub API) ==================== */
-  function ghHeaders() {
-    const token = localStorage.getItem(TOKEN_KEY) || '';
-    return {
-      'Authorization': 'Bearer ' + token,
-      'Accept': 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28'
-    };
-  }
-  function b64ToUtf8(b64) {
-    const bin = atob(String(b64).replace(/\n/g, ''));
-    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-  }
-  function utf8ToB64(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    bytes.forEach(b => { bin += String.fromCharCode(b); });
-    return btoa(bin);
-  }
-
-  async function ghGetFile(path) {
-    const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}?ref=${GH_BRANCH}`;
-    const resp = await fetch(url, { headers: ghHeaders() });
-    if (!resp.ok) {
-      const txt = await resp.text();
-      throw new Error(`GitHub ${resp.status}: ${txt.slice(0, 160)}`);
-    }
-    const j = await resp.json();
-    return { text: b64ToUtf8(j.content), sha: j.sha };
-  }
-
-  async function ghPutFile(path, text, sha, message) {
-    const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}`;
-    const resp = await fetch(url, {
-      method: 'PUT',
-      headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message,
-        content: utf8ToB64(text),
-        sha,
-        branch: GH_BRANCH
-      })
-    });
-    if (!resp.ok) {
-      const txt = await resp.text();
-      throw new Error(`GitHub PUT ${resp.status}: ${txt.slice(0, 200)}`);
-    }
-    return resp.json();
-  }
-
-  async function ghDispatchWorkflow() {
-    const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${SYNC_WORKFLOW}/dispatches`;
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ref: GH_BRANCH })
-    });
-    if (!resp.ok) {
-      const txt = await resp.text();
-      throw new Error(`Workflow dispatch ${resp.status}: ${txt.slice(0, 200)}`);
-    }
-  }
-
-  function openSettings() {
-    document.getElementById('ghRepoTxt').textContent = `${GH_OWNER}/${GH_REPO}`;
-    document.getElementById('settingsStatus').textContent = '';
-    document.getElementById('settingsModal').classList.add('open');
-
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (!token) {
-      document.getElementById('tokenBox').style.display = '';
-      document.getElementById('settingsMain').style.display = 'none';
-      document.getElementById('btnSaveSettings').style.display = 'none';
-      document.getElementById('ghTokenInput').value = '';
-      return;
-    }
-    document.getElementById('tokenBox').style.display = 'none';
-    loadSettingsCfg();
-  }
-
-  function closeSettings() {
-    document.getElementById('settingsModal').classList.remove('open');
-  }
-
-  async function saveTokenAndLoad() {
-    const val = (document.getElementById('ghTokenInput').value || '').trim();
-    const status = document.getElementById('tokenStatus');
-    if (!val) { status.textContent = 'Введите токен'; return; }
-    localStorage.setItem(TOKEN_KEY, val);
-    status.textContent = '';
-    try {
-      await loadSettingsCfg();
-      document.getElementById('tokenBox').style.display = 'none';
-    } catch (e) {
-      localStorage.removeItem(TOKEN_KEY);
-      status.textContent = 'Токен не подошёл: ' + e.message;
-    }
-  }
-
-  async function reloadSettingsCfg() {
-    await loadSettingsCfg();
-  }
-
-  async function loadSettingsCfg() {
-    const status = document.getElementById('settingsStatus');
-    status.textContent = 'Загружаю hotels.json из GitHub...';
-    status.style.color = 'var(--muted)';
-    try {
-      const { text, sha } = await ghGetFile('hotels.json');
-      settingsCfg = JSON.parse(text);
-      settingsSha = sha;
-      settingsMonthKey = document.getElementById('monthSelect').value;
-      if (!settingsCfg.months) settingsCfg.months = {};
-      if (!settingsCfg.months[settingsMonthKey]) settingsCfg.months[settingsMonthKey] = {};
-
-      settingsRows = buildSettingsRows(settingsCfg, settingsMonthKey);
-      document.getElementById('settingsMonthLabel').textContent = prettyMonth(settingsMonthKey);
-      document.getElementById('settingsMain').style.display = '';
-      document.getElementById('btnSaveSettings').style.display = '';
-      renderSettingsRows();
-      status.textContent = 'Данные загружены.';
-      status.style.color = 'var(--muted)';
-    } catch (e) {
-      status.textContent = 'Ошибка: ' + e.message;
-      status.style.color = 'var(--red-text)';
-      document.getElementById('tokenBox').style.display = '';
-      document.getElementById('settingsMain').style.display = 'none';
-      document.getElementById('btnSaveSettings').style.display = 'none';
-    }
-  }
-
-  function buildSettingsRows(cfg, monthKey) {
-    const monthMap = (cfg.months && cfg.months[monthKey]) || {};
-    const baseMap = {};
-    (cfg.hotels || []).forEach(h => { if (h && h.name) baseMap[h.name] = h; });
-
-    const names = [];
-    const seen = new Set();
-    Object.keys(baseMap).forEach(n => { if (!seen.has(n)) { seen.add(n); names.push(n); } });
-    Object.keys(monthMap).forEach(n => {
-      if (!n.startsWith('_') && !seen.has(n)) { seen.add(n); names.push(n); }
-    });
-
-    return names.map(name => {
-      const base = baseMap[name] || {};
-      const m = monthMap[name] || {};
-      const active = (base.active !== false) && (m.active !== false);
-      const pick = (key, def) => {
-        if (m[key] !== undefined && m[key] !== null && m[key] !== '') return m[key];
-        if (base[key] !== undefined && base[key] !== null && base[key] !== '') return base[key];
-        return def;
-      };
-      return {
-        name,
-        isBase: !!baseMap[name],
-        active,
-        rooms: pick('rooms', 0),
-        plan: pick('plan', 0),
-        rev2025: pick('rev2025', 0),
-        minPrice: pick('minPrice', ''),
-        lastMinuteAdrFactor: pick('lastMinuteAdrFactor', ''),
-        forecastFactor: pick('forecastFactor', ''),
-        preMonthFillRate: pick('preMonthFillRate', '')
-      };
-    });
-  }
-
-  function renderSettingsRows() {
-    const tbody = document.getElementById('settingsTbody');
-    tbody.innerHTML = settingsRows.map((r, i) => {
-      const nameCell = r.isBase
-        ? `<span>${r.name}</span>`
-        : `<input type="text" value="${String(r.name).replace(/"/g,'&quot;')}" oninput="updateSetting(${i},'name',this.value)">`;
-      return `
-        <tr>
-          <td>${nameCell}</td>
-          <td style="text-align:center;"><input type="checkbox" ${r.active ? 'checked' : ''} onchange="updateSetting(${i},'active',this.checked)"></td>
-          <td><input type="number" value="${r.rooms}" oninput="updateSetting(${i},'rooms',this.value)"></td>
-          <td><input type="number" value="${r.plan}" oninput="updateSetting(${i},'plan',this.value)"></td>
-          <td><input type="number" value="${r.rev2025}" oninput="updateSetting(${i},'rev2025',this.value)"></td>
-          <td><input type="number" value="${r.minPrice}" placeholder="—" oninput="updateSetting(${i},'minPrice',this.value)"></td>
-          <td><input type="number" step="0.05" value="${r.lastMinuteAdrFactor}" placeholder="0.8" oninput="updateSetting(${i},'lastMinuteAdrFactor',this.value)"></td>
-          <td><input type="number" step="0.05" value="${r.forecastFactor}" placeholder="0.925" oninput="updateSetting(${i},'forecastFactor',this.value)"></td>
-          <td><input type="number" step="0.05" value="${r.preMonthFillRate}" placeholder="0.5" oninput="updateSetting(${i},'preMonthFillRate',this.value)"></td>
-          <td>${r.isBase ? '' : `<button class="btn-danger" onclick="removeSettingRow(${i})">✕</button>`}</td>
-        </tr>
-      `;
-    }).join('');
-  }
-
-  function updateSetting(i, field, val) {
-    if (!settingsRows[i]) return;
-    settingsRows[i][field] = val;
-  }
-  function addSettingRow() {
-    settingsRows.push({
-      name: '', isBase: false, active: true,
-      rooms: 10, plan: 0, rev2025: 0,
-      minPrice: '', lastMinuteAdrFactor: '', forecastFactor: '', preMonthFillRate: ''
-    });
-    renderSettingsRows();
-  }
-  function removeSettingRow(i) {
-    settingsRows.splice(i, 1);
-    renderSettingsRows();
-  }
-
-  async function saveSettingsCfg() {
-    const status = document.getElementById('settingsStatus');
-    const btn = document.getElementById('btnSaveSettings');
-    if (!settingsCfg || !settingsMonthKey) return;
-
-    const oldMonth = (settingsCfg.months[settingsMonthKey] || {});
-    const newMonth = {};
-    Object.keys(oldMonth).forEach(k => { if (k.startsWith('_')) newMonth[k] = oldMonth[k]; });
-
-    for (const r of settingsRows) {
-      const name = String(r.name || '').trim();
-      if (!name) continue;
-      const obj = {
-        rooms: Number(r.rooms) || 0,
-        plan: Number(r.plan) || 0,
-        rev2025: Number(r.rev2025) || 0
-      };
-      if (!r.active) obj.active = false;
-      if (r.minPrice !== '' && r.minPrice !== null && r.minPrice !== undefined) obj.minPrice = Number(r.minPrice);
-      if (r.lastMinuteAdrFactor !== '' && r.lastMinuteAdrFactor !== null && r.lastMinuteAdrFactor !== undefined) obj.lastMinuteAdrFactor = Number(r.lastMinuteAdrFactor);
-      if (r.forecastFactor !== '' && r.forecastFactor !== null && r.forecastFactor !== undefined) obj.forecastFactor = Number(r.forecastFactor);
-      if (r.preMonthFillRate !== '' && r.preMonthFillRate !== null && r.preMonthFillRate !== undefined) obj.preMonthFillRate = Number(r.preMonthFillRate);
-      newMonth[name] = obj;
-    }
-    settingsCfg.months[settingsMonthKey] = newMonth;
-
-    const text = JSON.stringify(settingsCfg, null, 2) + '\n';
-    btn.disabled = true;
-    status.style.color = 'var(--muted)';
-    status.textContent = 'Сохраняю hotels.json в GitHub...';
-
-    try {
-      const putRes = await ghPutFile('hotels.json', text, settingsSha, `Update plans/params for ${settingsMonthKey}`);
-      settingsSha = putRes.content && putRes.content.sha ? putRes.content.sha : settingsSha;
-      status.textContent = 'Файл сохранён. Запускаю синхронизацию...';
-      await ghDispatchWorkflow();
-      status.style.color = 'var(--green-text)';
-      status.textContent = 'Сохранено. Синхронизация запущена — через 1–2 минуты нажмите «Обновить экран».';
-      monthCache[settingsMonthKey] = null;
-    } catch (e) {
-      status.style.color = 'var(--red-text)';
-      status.textContent = 'Ошибка сохранения: ' + e.message;
-    } finally {
-      btn.disabled = false;
-    }
-  }
-
-  /* ==================== СТАРТ ==================== */
-  document.getElementById('monthSelect').addEventListener('change', () => loadSelectedMonth(false));
-  initMonths();
-</script>
-</body>
-</html>
+    const planKpi = hasTotalPlan
+      ? `<div class="kpi kpi-highlight"><div class="label">Выполнение плана (факт)</div>
+           <div class="value"><span class="badge ${pctBadgeClass(t.pctPlan)}" style="font-size:17px;padding:4px 10px;">${fmtPct(t.pctPlan)}</span></div>
+           <div class="sub">Отклонение: ${fmtNum(t.revenue - t.plan)} ₽</div></div>
+         <div class="kpi kpi-forecast"><div class="label">Прогноз выполнения</div>
+           <div class="value"><span class="badge badge-forecast" style="font-size:17px
