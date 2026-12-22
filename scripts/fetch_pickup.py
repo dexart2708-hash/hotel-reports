@@ -53,9 +53,12 @@ def load_hotels():
     поддерживаются оба варианта. Раньше JSON в секрете воспринимался как путь
     и скрипт падал с «File name too long».
     """
-    api_key = (os.environ.get("TL_API_KEY") or "").strip()
-    if not api_key:
-        raise RuntimeError("Переменная окружения TL_API_KEY не задана")
+    api_key = (
+    os.environ.get("TL_API_KEY")
+    or (os.environ.get("TL_API_KEYS", "").split(",")[0].strip() or None)
+)
+if not api_key:
+    raise RuntimeError("Переменная окружения TL_API_KEY/TL_API_KEYS не задана")
 
     raw = (os.environ.get("HOTELS_CONFIG") or "").strip()
     if not raw:
