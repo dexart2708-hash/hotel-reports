@@ -9,7 +9,7 @@
     "2026-12-21"
   ],
   "captions": {
-    "2026-12-21": "21 декабрь"
+    "2026-12-21": "21 декабря"
   },
   "hotelRows": [
     {
@@ -419,10 +419,10 @@
   "totals": {
     "2026-12-21": {
       "curNights": 354.0,
-      "curAdr": 1704.0,
-      "nextNights": 325.0,
-      "nextAdr": 3850.0,
-      "afterNights": 159.0,
+      "curAdr": 0,
+      "nextNights": 0.0,
+      "nextAdr": 3855.0,
+      "afterNights": 0.0,
       "periodDays": 1
     }
   },

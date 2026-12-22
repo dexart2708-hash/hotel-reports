@@ -630,25 +630,25 @@
       "availableNights": 870.0,
       "soldNights": 710.0,
       "occupancy": 0.8160919540229885,
-      "adr": 2722.899492957747,
-      "revpar": 2222.1363678160924,
-      "revenue": 1933258.6400000004,
-      "pctPlan": 0.8917080127672923,
-      "yoy": -0.1166123027151511,
-      "factRevenue": 1933258.6400000004,
+      "adr": 2722.8994929577466,
+      "revpar": 2222.136367816092,
+      "revenue": 1933258.6400000001,
+      "pctPlan": 0.8917080127672922,
+      "yoy": -0.11661230271515122,
+      "factRevenue": 1933258.6400000001,
       "factNights": 710.0,
       "futureRevenue": 0.0,
       "futureNights": 0.0,
-      "futureAdr": 2722.899492957747,
+      "futureAdr": 2722.8994929577466,
       "futureFreeNights": 0.0,
-      "otbRevenue": 1933258.6400000004,
+      "otbRevenue": 1933258.6400000001,
       "otbNights": 710.0,
-      "otbPctPlan": 0.8917080127672923,
+      "otbPctPlan": 0.8917080127672922,
       "paceOccupancy": 0.8160919540229885,
       "paceExtraNights": 0.0,
       "preMonthFillRate": 0.5,
       "pickupNightsPerDay": 0.0,
-      "pickupRevPerDay": 5.820766091346741e-11,
+      "pickupRevPerDay": 0.0,
       "pickupAdr": 0.0,
       "pickupExtraNights": 0.0,
       "historyDays": 4,
@@ -658,9 +658,9 @@
       "forecastFactor": 0.925,
       "lastMinuteAdrFactor": 0.8,
       "minPrice": 0.0,
-      "lastMinuteAdr": 2178.3195943661976,
-      "forecastRevenue": 1933258.6400000004,
-      "forecastPctPlan": 0.8917080127672923,
+      "lastMinuteAdr": 2178.319594366197,
+      "forecastRevenue": 1933258.6400000001,
+      "forecastPctPlan": 0.8917080127672922,
       "forecastOccupancy": 0.8160919540229885,
       "ok": true,
       "status": "OK"
@@ -1219,7 +1219,7 @@
   "daily": [
     {
       "day": 1,
-      "revenue": 1514242.71,
+      "revenue": 1514242.7100000004,
       "nights": 709.0,
       "isPast": true
     },
@@ -1398,5 +1398,5 @@
       "isPast": true
     }
   ],
-  "updatedAt": "2026-12-22 09:12:09"
+  "updatedAt": "2026-12-22 09:28:29"
 }
