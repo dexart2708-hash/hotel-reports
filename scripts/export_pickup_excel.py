@@ -3,19 +3,13 @@
 """
 export_pickup_excel.py — выгрузка Pick Up в Excel.
 
-Читает data/pickup/<YYYY-MM>.json и собирает xlsx на ПОЛНЫЙ месяц:
-дни по горизонтали, на каждый день — 5 колонок (прирост и ADR по трём
-месяцам), над каждой группой — шапка с датой, внизу — «Итого прирост».
+Раскладка: ПОЛОСАМИ по 5 дней. Каждая полоса: своя шапка с датами
+(на каждый день 5 колонок: прирост и ADR по трём месяцам), строки отелей,
+строка «Итого прирост», затем следующая полоса из 5 дней — до конца месяца.
 
-Поддерживает оба формата JSON:
-1) актуальный (fetch): {"month": ..., "hotelRows": [{"name", "byDate": {...}}]}
-   с полями curNights/curAdr/nextNights/nextAdr/afterNights
-   (+ dayAdr/dayRev/dayNights);
-2) прежний: словарь по датам {"2026-12-21": {"Отель": {...}}}.
-
-ADR за отчётный месяц берётся только из фактического ADR дня (curAdr/dayAdr).
-Если его в данных нет — колонка остаётся пустой: дельта ADR (отрицательные
-числа) намеренно не показывается как ADR.
+Форматы JSON: актуальный (fetch: hotelRows/byDate, curNights/dayAdr/...)
+и прежний (словарь по датам). ADR отчётного месяца — только фактический
+ADR дня (dayAdr); дельты как ADR не показываются.
 """
 
 import calendar
@@ -40,10 +34,8 @@ MONTH_UP = {1: "ЯНВАРЬ", 2: "ФЕВРАЛЬ", 3: "МАРТ", 4: "АПРЕ�
             10: "ОКТЯБРЬ", 11: "НОЯБРЬ", 12: "ДЕКАБРЬ"}
 MONTH_TITLE = {k: v.capitalize() for k, v in MONTH_UP.items()}
 
-# Канонические ключи: отчётный месяц (0), следующий (1), далее (2).
-# Первый кортёж — новый формат fetch (curNights/...), второй — прежний (dec/...).
 K_GROWTH = (("curNights", "cur_nights"), ("dec", "cur"))
-K_ADR = (("dayAdr", "day_adr", "curAdrActual", "actualAdr", "adrActual", "curAdr"),
+K_ADR = (("dayAdr", "day_adr", "curAdrActual", "actualAdr", "adrActual"),
          ("dec_adr", "adr_dec"))
 K_REV = (("dayRev", "day_rev", "curRevActual"), ("dec_rev", "rev_dec"))
 K_NIGHTS = (("dayNights", "day_nights", "curNightsActual"), ("dec_nights", "nights_dec"))
@@ -224,72 +216,82 @@ def export_month(month, recs, hotels, out_path):
     wb = Workbook()
     ws = wb.active
     ws.title = f"{MONTH_TITLE[month.month]} {month.year}"
-    last_col = 1 + 5 * len(days)
 
     ws.cell(row=1, column=1, value="Pick Up — прирост номероночей").font = Font(bold=True, size=14)
     ws.cell(row=2, column=1,
             value=f"Месяц отчёта: {MONTH_TITLE[month.month]} {month.year}").font = Font(bold=True, size=11)
 
-    ws.merge_cells(start_row=4, start_column=1, end_row=5, end_column=1)
-    c = ws.cell(row=4, column=1, value="Объект")
-    c.font = Font(bold=True)
-    c.alignment = CENTER
-    for rr in (4, 5):
-        for cc in range(1, last_col + 1):
-            ws.cell(row=rr, column=cc).fill = HDR_FILL
-            ws.cell(row=rr, column=cc).border = BORDER
-    for i, d in enumerate(days):
-        c0 = 2 + 5 * i
-        ws.merge_cells(start_row=4, start_column=c0, end_row=4, end_column=c0 + 4)
-        cell = ws.cell(row=4, column=c0, value=f"{d.day} {MONTH_GEN[d.month]}")
-        cell.font = Font(bold=True)
-        cell.alignment = CENTER
-        for j, lab in enumerate(labels):
-            lc = ws.cell(row=5, column=c0 + j, value=lab)
-            lc.font = Font(bold=True)
-            lc.alignment = CENTER
+    row = 4
+    for start in range(0, len(days), 5):
+        chunk = days[start:start + 5]
+        last_col = 1 + 5 * len(chunk)
 
-    r = 6
-    for hotel in hotels:
-        ws.cell(row=r, column=1, value=hotel).alignment = LEFT
-        ws.cell(row=r, column=1).border = BORDER
-        for i, d in enumerate(days):
-            n = recs.get(d, {}).get(hotel)
+        # --- шапка полосы ---
+        ws.merge_cells(start_row=row, start_column=1, end_row=row + 1, end_column=1)
+        c = ws.cell(row=row, column=1, value="Объект")
+        c.font = Font(bold=True)
+        c.alignment = CENTER
+        for rr in (row, row + 1):
+            for cc in range(1, last_col + 1):
+                cell = ws.cell(row=rr, column=cc)
+                cell.fill = HDR_FILL
+                cell.border = BORDER
+        for i, d in enumerate(chunk):
             c0 = 2 + 5 * i
-            vals = ((n or {}).get("growth0"), (n or {}).get("adr0"),
-                    (n or {}).get("growth1"), (n or {}).get("adr1"),
-                    (n or {}).get("growth2"))
-            for j, v in enumerate(vals):
-                style_cell(ws.cell(row=r, column=c0 + j),
-                           None if v is None else int(round(v)), "0")
-        r += 1
+            ws.merge_cells(start_row=row, start_column=c0, end_row=row, end_column=c0 + 4)
+            cell = ws.cell(row=row, column=c0, value=f"{d.day} {MONTH_GEN[d.month]}")
+            cell.font = Font(bold=True)
+            cell.alignment = CENTER
+            for j, lab in enumerate(labels):
+                lc = ws.cell(row=row + 1, column=c0 + j, value=lab)
+                lc.font = Font(bold=True)
+                lc.alignment = CENTER
+            lc = ws.cell(row=row + 1, column=c0 + 4)
+            lc.border = Border(left=THIN, right=MEDIUM, top=THIN, bottom=THIN)
 
-    ws.cell(row=r, column=1, value="Итого прирост").font = Font(bold=True)
-    ws.cell(row=r, column=1).alignment = LEFT
-    for i, d in enumerate(days):
-        present = [recs.get(d, {}).get(h) for h in hotels]
-        present = [n for n in present if n]
-        c0 = 2 + 5 * i
-        for key, off in (("growth0", 0), ("growth1", 2), ("growth2", 4)):
-            vals = [n.get(key) for n in present if n.get(key) is not None]
-            style_cell(ws.cell(row=r, column=c0 + off),
-                       int(round(sum(vals))) if vals else None, "0", total=True)
-        t0 = weighted_total(present, "adr0", "nights0", "rev0")
-        style_cell(ws.cell(row=r, column=c0 + 1),
-                   None if t0 is None else int(round(t0)), "#,##0", total=True)
-        t1 = weighted_total(present, "adr1", "nights1")
-        style_cell(ws.cell(row=r, column=c0 + 3),
-                   None if t1 is None else int(round(t1)), "#,##0", total=True)
+        # --- строки отелей ---
+        r = row + 2
+        for hotel in hotels:
+            ws.cell(row=r, column=1, value=hotel).alignment = LEFT
+            ws.cell(row=r, column=1).border = BORDER
+            for i, d in enumerate(chunk):
+                n = recs.get(d, {}).get(hotel)
+                c0 = 2 + 5 * i
+                vals = ((n or {}).get("growth0"), (n or {}).get("adr0"),
+                        (n or {}).get("growth1"), (n or {}).get("adr1"),
+                        (n or {}).get("growth2"))
+                for j, v in enumerate(vals):
+                    style_cell(ws.cell(row=r, column=c0 + j),
+                               None if v is None else int(round(v)), "0")
+            r += 1
+
+        # --- итоги полосы ---
+        ws.cell(row=r, column=1, value="Итого прирост").font = Font(bold=True)
+        ws.cell(row=r, column=1).alignment = LEFT
+        for i, d in enumerate(chunk):
+            present = [recs.get(d, {}).get(h) for h in hotels]
+            present = [n for n in present if n]
+            c0 = 2 + 5 * i
+            for key, off in (("growth0", 0), ("growth1", 2), ("growth2", 4)):
+                vals = [n.get(key) for n in present if n.get(key) is not None]
+                style_cell(ws.cell(row=r, column=c0 + off),
+                           int(round(sum(vals))) if vals else None, "0", total=True)
+            t0 = weighted_total(present, "adr0", "nights0", "rev0")
+            style_cell(ws.cell(row=r, column=c0 + 1),
+                       None if t0 is None else int(round(t0)), "#,##0", total=True)
+            t1 = weighted_total(present, "adr1", "nights1")
+            style_cell(ws.cell(row=r, column=c0 + 3),
+                       None if t1 is None else int(round(t1)), "#,##0", total=True)
+            edge = ws.cell(row=r, column=c0 + 4)
+            edge.border = Border(left=THIN, right=MEDIUM, top=THIN, bottom=THIN)
+
+        row = r + 2  # пустая строка между полосами
 
     ws.column_dimensions["A"].width = 32
-    for i in range(len(days)):
+    for i in range(5):
         c0 = 2 + 5 * i
         for off, w in ((0, 9), (1, 12), (2, 9), (3, 12), (4, 9)):
             ws.column_dimensions[get_column_letter(c0 + off)].width = w
-        ws.cell(row=5, column=c0 + 4).border = Border(
-            left=THIN, right=MEDIUM, top=THIN, bottom=THIN)
-        ws.cell(row=r, column=c0 + 4).border = Border(
-            left=THIN, right=MEDIUM, top=THIN, bottom=THIN)
 
     ws.page_setup.orientation = "landscape"
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
@@ -324,7 +326,7 @@ def main():
         hotels = hotel_order(names) or names
         if not any(recs[d].get(h, {}).get("adr0") is not None for d in recs for h in recs[d]):
             print("WARN фактический ADR дня в данных не найден — колонка ADR будет пустой "
-                  "(проверьте, что новый fetch уже отработал)")
+                  "(проверьте, что новый fetch отработал после замены)")
         out_path = EXCEL_DIR / f"{month:%Y-%m}.xlsx"
         export_month(month, recs, hotels, out_path)
         built += 1
