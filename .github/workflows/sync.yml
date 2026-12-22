@@ -2,7 +2,7 @@ name: Sync TravelLine reports
 
 on:
   schedule:
-    - cron: '10 5 * * *'   # ~09:23 МСК (06:23 UTC)
+    - cron: '30 2 * * *'   # ~09:23 МСК (06:23 UTC)
   workflow_dispatch:
 
 permissions:
