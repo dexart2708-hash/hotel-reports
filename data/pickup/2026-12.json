@@ -1,436 +1,434 @@
 {
-  "month": "2026-12",
-  "months": [
-    "2026-12",
-    "2027-01",
-    "2027-02"
-  ],
-  "dates": [
-    "2026-12-21"
-  ],
-  "captions": {
-    "2026-12-21": "21 декабря"
-  },
-  "hotelRows": [
-    {
-      "name": "Бутик отель Номера",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 37.0,
-          "curAdr": 2554.0,
-          "nextNights": 41.0,
-          "nextAdr": 5863.0,
-          "afterNights": 8.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Невском 111",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 0.0,
-          "curAdr": 0,
-          "nextNights": 2.0,
-          "nextAdr": 4477.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Садовой",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 8.0,
-          "curAdr": 652.0,
-          "nextNights": 19.0,
-          "nextAdr": 4457.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Гончарной",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 22.0,
-          "curAdr": 1678.0,
-          "nextNights": 5.0,
-          "nextAdr": 4349.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Апартаменты Брискорн",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 0.0,
-          "curAdr": 0,
-          "nextNights": 3.0,
-          "nextAdr": 3932.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Жуковского",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 3.0,
-          "curAdr": 1566.0,
-          "nextNights": 8.0,
-          "nextAdr": 4645.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Апартаменты Селект",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 10.0,
-          "curAdr": 1736.0,
-          "nextNights": -2.0,
-          "nextAdr": 6083.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Площади Восстания",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 11.0,
-          "curAdr": 1695.0,
-          "nextNights": -3.0,
-          "nextAdr": 3763.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Пирогова",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 6.0,
-          "curAdr": 1558.0,
-          "nextNights": 5.0,
-          "nextAdr": 5620.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера у Эрмитажа",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 1.0,
-          "curAdr": 1844.0,
-          "nextNights": 0.0,
-          "nextAdr": 5128.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Сенной",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 5.0,
-          "curAdr": 2212.0,
-          "nextNights": 5.0,
-          "nextAdr": 4199.0,
-          "afterNights": 79.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Балтийской",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 12.0,
-          "curAdr": 1866.0,
-          "nextNights": 109.0,
-          "nextAdr": 2174.0,
-          "afterNights": 19.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Благодатной",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 7.0,
-          "curAdr": 1770.0,
-          "nextNights": 8.0,
-          "nextAdr": 3237.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Трауберг",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 5.0,
-          "curAdr": 1899.0,
-          "nextNights": 3.0,
-          "nextAdr": 3955.0,
-          "afterNights": 3.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Golden Hotel",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 18.0,
-          "curAdr": 1978.0,
-          "nextNights": 38.0,
-          "nextAdr": 4536.0,
-          "afterNights": 25.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Фонтанке",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 1.0,
-          "curAdr": 1297.0,
-          "nextNights": 0.0,
-          "nextAdr": 3617.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера в Гатчине",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 5.0,
-          "curAdr": 2117.0,
-          "nextNights": 9.0,
-          "nextAdr": 2892.0,
-          "afterNights": 22.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера у Морского вокзала",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 2.0,
-          "curAdr": 1779.0,
-          "nextNights": 0.0,
-          "nextAdr": 2672.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера в Твери",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 4.0,
-          "curAdr": 2831.0,
-          "nextNights": 1.0,
-          "nextAdr": 4793.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера в Стрельне",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 5.0,
-          "curAdr": 2357.0,
-          "nextNights": 16.0,
-          "nextAdr": 2544.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера в Пушкине",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 14.0,
-          "curAdr": 2103.0,
-          "nextNights": 2.0,
-          "nextAdr": 3061.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера в Петергофе",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 1.0,
-          "curAdr": 393.0,
-          "nextNights": -3.0,
-          "nextAdr": 2873.0,
-          "afterNights": 2.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера у Невы",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 67.0,
-          "curAdr": 1604.0,
-          "nextNights": 16.0,
-          "nextAdr": 2864.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Репина",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 8.0,
-          "curAdr": 2743.0,
-          "nextNights": -3.0,
-          "nextAdr": 3821.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Кременчугской",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 3.0,
-          "curAdr": 2109.0,
-          "nextNights": 0.0,
-          "nextAdr": 5016.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Литейном",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 4.0,
-          "curAdr": 1368.0,
-          "nextNights": 0.0,
-          "nextAdr": 3021.0,
-          "afterNights": 1.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Спортивной",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 10.0,
-          "curAdr": 1848.0,
-          "nextNights": 5.0,
-          "nextAdr": 3496.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на канале Грибоедова",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 9.0,
-          "curAdr": -121.0,
-          "nextNights": 21.0,
-          "nextAdr": 5145.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера на Рыбинской",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 26.0,
-          "curAdr": 931.0,
-          "nextNights": -1.0,
-          "nextAdr": 2778.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера у Никольских рядов",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 39.0,
-          "curAdr": 1589.0,
-          "nextNights": 16.0,
-          "nextAdr": 3257.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    },
-    {
-      "name": "Номера у Елагина острова",
-      "byDate": {
-        "2026-12-21": {
-          "curNights": 11.0,
-          "curAdr": 1112.0,
-          "nextNights": 5.0,
-          "nextAdr": 3966.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        }
-      }
-    }
-  ],
-  "totals": {
+ "month": "2026-12",
+ "months": [
+  "2026-12",
+  "2027-01",
+  "2027-02"
+ ],
+ "dates": [
+  "2026-12-21"
+ ],
+ "captions": {
+  "2026-12-21": "21 декабря"
+ },
+ "hotelRows": [
+  {
+   "name": "Бутик отель Номера",
+   "byDate": {
     "2026-12-21": {
-      "curNights": 354.0,
-      "curAdr": 0,
-      "nextNights": 0.0,
-      "nextAdr": 3855.0,
-      "afterNights": 0.0,
-      "periodDays": 1
+     "curNights": 37.0,
+     "curAdr": 2554.0,
+     "nextNights": 41.0,
+     "nextAdr": 5863.0,
+     "afterNights": 8.0,
+     "hasPrev": true
     }
+   }
   },
-  "runTimes": {
-    "2026-12-21": "18:56",
-    "2026-12-22": "09:02"
+  {
+   "name": "Номера на Невском 111",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 0.0,
+     "curAdr": 0,
+     "nextNights": 2.0,
+     "nextAdr": 4477.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
   },
-  "runs": {
-    "2026-12-22": "11:47"
+  {
+   "name": "Номера на Садовой",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 8.0,
+     "curAdr": 652.0,
+     "nextNights": 19.0,
+     "nextAdr": 4457.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Гончарной",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 22.0,
+     "curAdr": 1678.0,
+     "nextNights": 5.0,
+     "nextAdr": 4349.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Апартаменты Брискорн",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 0.0,
+     "curAdr": 0,
+     "nextNights": 3.0,
+     "nextAdr": 3932.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Жуковского",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 3.0,
+     "curAdr": 1566.0,
+     "nextNights": 8.0,
+     "nextAdr": 4645.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Апартаменты Селект",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 10.0,
+     "curAdr": 1736.0,
+     "nextNights": -2.0,
+     "nextAdr": 6083.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Площади Восстания",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 11.0,
+     "curAdr": 1695.0,
+     "nextNights": -3.0,
+     "nextAdr": 3763.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Пирогова",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 6.0,
+     "curAdr": 1558.0,
+     "nextNights": 5.0,
+     "nextAdr": 5620.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера у Эрмитажа",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 1.0,
+     "curAdr": 1844.0,
+     "nextNights": 0.0,
+     "nextAdr": 5128.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Сенной",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 5.0,
+     "curAdr": 2212.0,
+     "nextNights": 5.0,
+     "nextAdr": 4199.0,
+     "afterNights": 79.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Балтийской",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 12.0,
+     "curAdr": 1866.0,
+     "nextNights": 109.0,
+     "nextAdr": 2174.0,
+     "afterNights": 19.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Благодатной",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 7.0,
+     "curAdr": 1770.0,
+     "nextNights": 8.0,
+     "nextAdr": 3237.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Трауберг",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 5.0,
+     "curAdr": 1899.0,
+     "nextNights": 3.0,
+     "nextAdr": 3955.0,
+     "afterNights": 3.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Golden Hotel",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 18.0,
+     "curAdr": 1978.0,
+     "nextNights": 38.0,
+     "nextAdr": 4536.0,
+     "afterNights": 25.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Фонтанке",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 1.0,
+     "curAdr": 1297.0,
+     "nextNights": 0.0,
+     "nextAdr": 3617.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера в Гатчине",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 5.0,
+     "curAdr": 2117.0,
+     "nextNights": 9.0,
+     "nextAdr": 2892.0,
+     "afterNights": 22.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера у Морского вокзала",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 2.0,
+     "curAdr": 1779.0,
+     "nextNights": 0.0,
+     "nextAdr": 2672.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера в Твери",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 4.0,
+     "curAdr": 2831.0,
+     "nextNights": 1.0,
+     "nextAdr": 4793.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера в Стрельне",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 5.0,
+     "curAdr": 2357.0,
+     "nextNights": 16.0,
+     "nextAdr": 2544.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера в Пушкине",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 14.0,
+     "curAdr": 2103.0,
+     "nextNights": 2.0,
+     "nextAdr": 3061.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера в Петергофе",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 1.0,
+     "curAdr": 393.0,
+     "nextNights": -3.0,
+     "nextAdr": 2873.0,
+     "afterNights": 2.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера у Невы",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 67.0,
+     "curAdr": 1604.0,
+     "nextNights": 16.0,
+     "nextAdr": 2864.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Репина",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 8.0,
+     "curAdr": 2743.0,
+     "nextNights": -3.0,
+     "nextAdr": 3821.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Кременчугской",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 3.0,
+     "curAdr": 2109.0,
+     "nextNights": 0.0,
+     "nextAdr": 5016.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Литейном",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 4.0,
+     "curAdr": 1368.0,
+     "nextNights": 0.0,
+     "nextAdr": 3021.0,
+     "afterNights": 1.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Спортивной",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 10.0,
+     "curAdr": 1848.0,
+     "nextNights": 5.0,
+     "nextAdr": 3496.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на канале Грибоедова",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 9.0,
+     "curAdr": -121.0,
+     "nextNights": 21.0,
+     "nextAdr": 5145.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера на Рыбинской",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 26.0,
+     "curAdr": 931.0,
+     "nextNights": -1.0,
+     "nextAdr": 2778.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера у Никольских рядов",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 39.0,
+     "curAdr": 1589.0,
+     "nextNights": 16.0,
+     "nextAdr": 3257.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
+  },
+  {
+   "name": "Номера у Елагина острова",
+   "byDate": {
+    "2026-12-21": {
+     "curNights": 11.0,
+     "curAdr": 1112.0,
+     "nextNights": 5.0,
+     "nextAdr": 3966.0,
+     "afterNights": 0.0,
+     "hasPrev": true
+    }
+   }
   }
+ ],
+ "totals": {
+  "2026-12-21": {
+   "curNights": 354.0,
+   "nextNights": 325.0,
+   "afterNights": 159.0,
+   "nextAdr": 3617.03
+  }
+ },
+ "runTimes": {
+  "2026-12-21": "18:56",
+  "2026-12-22": "13:58"
+ },
+ "runs": {
+  "2026-12-22": "13:58"
+ }
 }
