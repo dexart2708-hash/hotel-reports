@@ -6,12 +6,10 @@
     "2027-02"
   ],
   "dates": [
-    "2026-12-21",
-    "2026-12-22"
+    "2026-12-21"
   ],
   "captions": {
-    "2026-12-21": "21 декабрь",
-    "2026-12-22": "21 декабрь"
+    "2026-12-21": "21 декабрь"
   },
   "hotelRows": [
     {
@@ -22,14 +20,6 @@
           "curAdr": 2554.0,
           "nextNights": 41.0,
           "nextAdr": 5863.0,
-          "afterNights": 8.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 37.0,
-          "curAdr": 2554.0,
-          "nextNights": 40.0,
-          "nextAdr": 5868.0,
           "afterNights": 8.0,
           "hasPrev": true
         }
@@ -45,14 +35,6 @@
           "nextAdr": 4477.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 0.0,
-          "curAdr": 0,
-          "nextNights": 1.0,
-          "nextAdr": 4497.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -62,14 +44,6 @@
         "2026-12-21": {
           "curNights": 8.0,
           "curAdr": 652.0,
-          "nextNights": 19.0,
-          "nextAdr": 4457.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 6.0,
-          "curAdr": 217.0,
           "nextNights": 19.0,
           "nextAdr": 4457.0,
           "afterNights": 0.0,
@@ -87,14 +61,6 @@
           "nextAdr": 4349.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 18.0,
-          "curAdr": 1718.0,
-          "nextNights": 5.0,
-          "nextAdr": 4349.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -106,14 +72,6 @@
           "curAdr": 0,
           "nextNights": 3.0,
           "nextAdr": 3932.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 2.0,
-          "curAdr": 1453.0,
-          "nextNights": 0.0,
-          "nextAdr": 3935.0,
           "afterNights": 0.0,
           "hasPrev": true
         }
@@ -129,14 +87,6 @@
           "nextAdr": 4645.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 3.0,
-          "curAdr": 1566.0,
-          "nextNights": 0.0,
-          "nextAdr": 5034.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -150,14 +100,6 @@
           "nextAdr": 6083.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 5.0,
-          "curAdr": 729.0,
-          "nextNights": -2.0,
-          "nextAdr": 6083.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -165,14 +107,6 @@
       "name": "Номера на Площади Восстания",
       "byDate": {
         "2026-12-21": {
-          "curNights": 11.0,
-          "curAdr": 1695.0,
-          "nextNights": -3.0,
-          "nextAdr": 3763.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
           "curNights": 11.0,
           "curAdr": 1695.0,
           "nextNights": -3.0,
@@ -192,14 +126,6 @@
           "nextAdr": 5620.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 4.0,
-          "curAdr": 1597.0,
-          "nextNights": 0.0,
-          "nextAdr": 5748.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -207,14 +133,6 @@
       "name": "Номера у Эрмитажа",
       "byDate": {
         "2026-12-21": {
-          "curNights": 1.0,
-          "curAdr": 1844.0,
-          "nextNights": 0.0,
-          "nextAdr": 5128.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
           "curNights": 1.0,
           "curAdr": 1844.0,
           "nextNights": 0.0,
@@ -234,14 +152,6 @@
           "nextAdr": 4199.0,
           "afterNights": 79.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 3.0,
-          "curAdr": 2414.0,
-          "nextNights": 0.0,
-          "nextAdr": 4229.0,
-          "afterNights": -1.0,
-          "hasPrev": true
         }
       }
     },
@@ -255,14 +165,6 @@
           "nextAdr": 2174.0,
           "afterNights": 19.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 4.0,
-          "curAdr": 3772.0,
-          "nextNights": 104.0,
-          "nextAdr": 2207.0,
-          "afterNights": 19.0,
-          "hasPrev": true
         }
       }
     },
@@ -270,14 +172,6 @@
       "name": "Номера на Благодатной",
       "byDate": {
         "2026-12-21": {
-          "curNights": 7.0,
-          "curAdr": 1770.0,
-          "nextNights": 8.0,
-          "nextAdr": 3237.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
           "curNights": 7.0,
           "curAdr": 1770.0,
           "nextNights": 8.0,
@@ -297,14 +191,6 @@
           "nextAdr": 3955.0,
           "afterNights": 3.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 4.0,
-          "curAdr": 1865.0,
-          "nextNights": 3.0,
-          "nextAdr": 3955.0,
-          "afterNights": 3.0,
-          "hasPrev": true
         }
       }
     },
@@ -318,14 +204,6 @@
           "nextAdr": 4536.0,
           "afterNights": 25.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 17.0,
-          "curAdr": 1969.0,
-          "nextNights": 3.0,
-          "nextAdr": 5081.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -333,14 +211,6 @@
       "name": "Номера на Фонтанке",
       "byDate": {
         "2026-12-21": {
-          "curNights": 1.0,
-          "curAdr": 1297.0,
-          "nextNights": 0.0,
-          "nextAdr": 3617.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
           "curNights": 1.0,
           "curAdr": 1297.0,
           "nextNights": 0.0,
@@ -360,14 +230,6 @@
           "nextAdr": 2892.0,
           "afterNights": 22.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 4.0,
-          "curAdr": 1708.0,
-          "nextNights": -1.0,
-          "nextAdr": 2962.0,
-          "afterNights": 22.0,
-          "hasPrev": true
         }
       }
     },
@@ -375,14 +237,6 @@
       "name": "Номера у Морского вокзала",
       "byDate": {
         "2026-12-21": {
-          "curNights": 2.0,
-          "curAdr": 1779.0,
-          "nextNights": 0.0,
-          "nextAdr": 2672.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
           "curNights": 2.0,
           "curAdr": 1779.0,
           "nextNights": 0.0,
@@ -402,14 +256,6 @@
           "nextAdr": 4793.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 4.0,
-          "curAdr": 2831.0,
-          "nextNights": 1.0,
-          "nextAdr": 4793.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -417,14 +263,6 @@
       "name": "Номера в Стрельне",
       "byDate": {
         "2026-12-21": {
-          "curNights": 5.0,
-          "curAdr": 2357.0,
-          "nextNights": 16.0,
-          "nextAdr": 2544.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
           "curNights": 5.0,
           "curAdr": 2357.0,
           "nextNights": 16.0,
@@ -444,14 +282,6 @@
           "nextAdr": 3061.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 11.0,
-          "curAdr": 2095.0,
-          "nextNights": 2.0,
-          "nextAdr": 3061.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -459,14 +289,6 @@
       "name": "Номера в Петергофе",
       "byDate": {
         "2026-12-21": {
-          "curNights": 1.0,
-          "curAdr": 393.0,
-          "nextNights": -3.0,
-          "nextAdr": 2873.0,
-          "afterNights": 2.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
           "curNights": 1.0,
           "curAdr": 393.0,
           "nextNights": -3.0,
@@ -486,14 +308,6 @@
           "nextAdr": 2864.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 52.0,
-          "curAdr": 1595.0,
-          "nextNights": 18.0,
-          "nextAdr": 2857.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -507,14 +321,6 @@
           "nextAdr": 3821.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 7.0,
-          "curAdr": 2888.0,
-          "nextNights": -5.0,
-          "nextAdr": 3821.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -524,14 +330,6 @@
         "2026-12-21": {
           "curNights": 3.0,
           "curAdr": 2109.0,
-          "nextNights": 0.0,
-          "nextAdr": 5016.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 2.0,
-          "curAdr": 2244.0,
           "nextNights": 0.0,
           "nextAdr": 5016.0,
           "afterNights": 0.0,
@@ -549,14 +347,6 @@
           "nextAdr": 3021.0,
           "afterNights": 1.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 3.0,
-          "curAdr": 1490.0,
-          "nextNights": 0.0,
-          "nextAdr": 3021.0,
-          "afterNights": 1.0,
-          "hasPrev": true
         }
       }
     },
@@ -570,14 +360,6 @@
           "nextAdr": 3496.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 4.0,
-          "curAdr": 2176.0,
-          "nextNights": 5.0,
-          "nextAdr": 3496.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -585,14 +367,6 @@
       "name": "Номера на канале Грибоедова",
       "byDate": {
         "2026-12-21": {
-          "curNights": 9.0,
-          "curAdr": -121.0,
-          "nextNights": 21.0,
-          "nextAdr": 5145.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
           "curNights": 9.0,
           "curAdr": -121.0,
           "nextNights": 21.0,
@@ -612,14 +386,6 @@
           "nextAdr": 2778.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 21.0,
-          "curAdr": 838.0,
-          "nextNights": -1.0,
-          "nextAdr": 2778.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     },
@@ -629,14 +395,6 @@
         "2026-12-21": {
           "curNights": 39.0,
           "curAdr": 1589.0,
-          "nextNights": 16.0,
-          "nextAdr": 3257.0,
-          "afterNights": 0.0,
-          "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 33.0,
-          "curAdr": 1588.0,
           "nextNights": 16.0,
           "nextAdr": 3257.0,
           "afterNights": 0.0,
@@ -654,14 +412,6 @@
           "nextAdr": 3966.0,
           "afterNights": 0.0,
           "hasPrev": true
-        },
-        "2026-12-22": {
-          "curNights": 8.0,
-          "curAdr": 1109.0,
-          "nextNights": 5.0,
-          "nextAdr": 3966.0,
-          "afterNights": 0.0,
-          "hasPrev": true
         }
       }
     }
@@ -673,14 +423,6 @@
       "nextNights": 325.0,
       "nextAdr": 3850.0,
       "afterNights": 159.0,
-      "periodDays": 1
-    },
-    "2026-12-22": {
-      "curNights": 289.0,
-      "curAdr": 1738.0,
-      "nextNights": 252.0,
-      "nextAdr": 3869.0,
-      "afterNights": 54.0,
       "periodDays": 1
     }
   },
