@@ -185,20 +185,29 @@ def load_history():
             hist = {}
     if not isinstance(hist, dict):
         hist = {}
-    # Совместимость со старыми форматами:
-    #  - {дата: {месяц: {...}}}                -> снимок без времени, считаем утренним (09:00)
-    #  - {дата: {"time": ..., "months": ...}}  -> вариант с другим именем ключа времени
+    # Совместимость и защита от мусора:
+    #  - ключи вида "2026-12-22T14:07:..." (с буквой T) — записи от другой
+    #    версии скрипта, не имеют формата "отель -> дни", удаляем;
+    #  - {дата: {месяц: {...}}}  -> снимок без времени, считаем утренним (09:00);
+    #  - незнакомые значения (списки и т. п.) -> пустой снимок, чтобы не падать.
     for hotel, days in list(hist.items()):
+        if isinstance(hotel, str) and len(hotel) > 10 and "T" in hotel:
+            del hist[hotel]
+            continue
         if not isinstance(days, dict):
+            del hist[hotel]
             continue
         for d, snap in list(days.items()):
-            if isinstance(snap, dict) and "m" not in snap:
+            if not isinstance(snap, dict):
+                days[d] = {"t": "09:00", "m": {}}
+            elif "m" not in snap:
                 if "months" in snap:
                     t = snap.get("time") or snap.get("t") or "09:00"
-                    days[d] = {"t": t, "m": snap["months"]}
+                    days[d] = {"t": str(t), "m": snap["months"]}
                 else:
                     days[d] = {"t": "09:00", "m": snap}
     return hist
+
 
 
 def save_history(hist):
