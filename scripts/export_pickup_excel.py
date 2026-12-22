@@ -3,13 +3,19 @@
 """
 export_pickup_excel.py — выгрузка Pick Up в Excel.
 
-Формат: полный месяц, дни по горизонтали; на каждый день — 5 колонок
-(прирост и ADR по трём месяцам), над каждой группой — своя шапка с датой,
-внизу строка «Итого прирост» с суммами приростов и средневзвешенным ADR.
+Читает data/pickup/<YYYY-MM>.json и собирает xlsx на ПОЛНЫЙ месяц:
+дни по горизонтали, на каждый день — 5 колонок (прирост и ADR по трём
+месяцам), над каждой группой — шапка с датой, внизу — «Итого прирост».
 
-Порядок отелей: hotels.json (если найден и не пуст) -> порядок появления
-отелей в данных пикапа. ПУСТОЙ hotels.json НЕ является ошибкой — скрипт
-предупредит в логе и продолжит работу.
+Поддерживает оба формата JSON:
+1) актуальный (fetch): {"month": ..., "hotelRows": [{"name", "byDate": {...}}]}
+   с полями curNights/curAdr/nextNights/nextAdr/afterNights
+   (+ dayAdr/dayRev/dayNights);
+2) прежний: словарь по датам {"2026-12-21": {"Отель": {...}}}.
+
+ADR за отчётный месяц берётся только из фактического ADR дня (curAdr/dayAdr).
+Если его в данных нет — колонка остаётся пустой: дельта ADR (отрицательные
+числа) намеренно не показывается как ADR.
 """
 
 import calendar
@@ -34,13 +40,19 @@ MONTH_UP = {1: "ЯНВАРЬ", 2: "ФЕВРАЛЬ", 3: "МАРТ", 4: "АПРЕ�
             10: "ОКТЯБРЬ", 11: "НОЯБРЬ", 12: "ДЕКАБРЬ"}
 MONTH_TITLE = {k: v.capitalize() for k, v in MONTH_UP.items()}
 
-# Тройка ключей данных для отчётного месяца: сам месяц и два следующих
-MONTH_KEY = {12: ("dec", "jan", "feb"), 1: ("jan", "feb", "mar"),
-             2: ("feb", "mar", "apr"), 3: ("mar", "apr", "may"),
-             4: ("apr", "may", "jun"), 5: ("may", "jun", "jul"),
-             6: ("jun", "jul", "aug"), 7: ("jul", "aug", "sep"),
-             8: ("aug", "sep", "oct"), 9: ("sep", "oct", "nov"),
-             10: ("oct", "nov", "dec"), 11: ("nov", "dec", "jan")}
+# Канонические ключи: отчётный месяц (0), следующий (1), далее (2).
+# Первый кортёж — новый формат fetch (curNights/...), второй — прежний (dec/...).
+K_GROWTH = (("curNights", "cur_nights"), ("dec", "cur"))
+K_ADR = (("dayAdr", "day_adr", "curAdrActual", "actualAdr", "adrActual", "curAdr"),
+         ("dec_adr", "adr_dec"))
+K_REV = (("dayRev", "day_rev", "curRevActual"), ("dec_rev", "rev_dec"))
+K_NIGHTS = (("dayNights", "day_nights", "curNightsActual"), ("dec_nights", "nights_dec"))
+K1_GROWTH = (("nextNights", "next_nights"), ("jan", "next"))
+K1_ADR = (("nextAdr", "next_adr"), ("jan_adr", "adr_jan"))
+K1_NIGHTS = (("nextNights", "next_nights"), ("jan_nights", "nights_jan"))
+K2_GROWTH = (("afterNights", "after_nights"), ("feb", "after"))
+K2_ADR = (("afterAdr", "after_adr"), ("feb_adr", "adr_feb"))
+K2_NIGHTS = (("afterNights", "after_nights"), ("feb_nights", "nights_feb"))
 
 THIN = Side(style="thin", color="9BB7D4")
 MEDIUM = Side(style="medium", color="9BB7D4")
@@ -73,17 +85,43 @@ def first_num(d, keys):
     return None
 
 
-def keys_for(base):
+def normalize(m):
+    """Приводит метрики отеля к единому виду независимо от формата JSON."""
+    if not isinstance(m, dict):
+        return None
+    def take(spec):
+        for keys in spec:
+            n = first_num(m, keys)
+            if n is not None:
+                return n
+        return None
     return {
-        "growth": [base],
-        "adr": [f"{base}_adr", f"adr_{base}"],
-        "rev": [f"{base}_rev", f"rev_{base}"],
-        "nights": [f"{base}_nights", f"nights_{base}", f"{base}_rooms"],
+        "growth0": take(K_GROWTH), "adr0": take(K_ADR),
+        "rev0": take(K_REV), "nights0": take(K_NIGHTS),
+        "growth1": take(K1_GROWTH), "adr1": take(K1_ADR), "nights1": take(K1_NIGHTS),
+        "growth2": take(K2_GROWTH), "adr2": take(K2_ADR), "nights2": take(K2_NIGHTS),
     }
 
 
+def parse_hotel_rows(raw):
+    out = {}
+    for row in raw.get("hotelRows") or []:
+        if not isinstance(row, dict):
+            continue
+        name = row.get("name")
+        for iso, m in (row.get("byDate") or {}).items():
+            if not isinstance(m, dict):
+                continue
+            try:
+                day = date.fromisoformat(str(iso)[:10])
+            except ValueError:
+                continue
+            out.setdefault(day, {})[name] = m
+    return out
+
+
 def load_records(path):
-    """Читает файл пикапа в {date: {hotel: metrics}}. Терпим к обёрткам."""
+    """Читает файл пикапа в {date: {hotel: canonical_metrics}}. Ничего не роняет."""
     if not path.exists():
         return {}
     try:
@@ -91,48 +129,41 @@ def load_records(path):
     except Exception as exc:
         print(f"WARN не удалось прочитать {path.name}: {exc}")
         return {}
-    if isinstance(raw, dict) and isinstance(raw.get("dates"), dict):
-        raw = raw["dates"]
-    out = {}
-    if not isinstance(raw, dict):
-        return out
-    for key, rec in raw.items():
-        try:
-            day = date.fromisoformat(str(key)[:10])
-        except ValueError:
-            continue
-        if not isinstance(rec, dict):
-            continue
-        hotels = rec.get("hotels") if isinstance(rec.get("hotels"), dict) else rec
-        out[day] = {h: m for h, m in hotels.items() if isinstance(m, dict)}
-    return out
+    records = {}
+    if isinstance(raw, dict) and isinstance(raw.get("hotelRows"), list):
+        records = parse_hotel_rows(raw)
+    else:
+        src = raw["dates"] if isinstance(raw, dict) and isinstance(raw.get("dates"), dict) else raw
+        if isinstance(src, dict):
+            for key, rec in src.items():
+                try:
+                    day = date.fromisoformat(str(key)[:10])
+                except ValueError:
+                    continue
+                if not isinstance(rec, dict):
+                    continue
+                hotels = rec.get("hotels") if isinstance(rec.get("hotels"), dict) else rec
+                records[day] = {h: m for h, m in hotels.items() if isinstance(m, dict)}
+    return {d: {h: nm for h, m in hs.items() if (nm := normalize(m))}
+            for d, hs in records.items()}
 
 
 def names_from_cfg(cfg):
     if isinstance(cfg, dict):
         cfg = cfg.get("hotels", cfg)
     names = []
-    if isinstance(cfg, dict):
-        for v in cfg.values():
-            if isinstance(v, dict):
-                n = v.get("name") or v.get("title") or v.get("hotel")
-                if n:
-                    names.append(str(n))
-            elif isinstance(v, str):
-                names.append(v)
-    elif isinstance(cfg, list):
-        for item in cfg:
-            if isinstance(item, dict):
-                n = item.get("name") or item.get("title") or item.get("hotel")
-                if n:
-                    names.append(str(n))
-            elif isinstance(item, str):
-                names.append(item)
+    items = cfg.items() if isinstance(cfg, dict) else enumerate(cfg or [])
+    for _, v in items:
+        if isinstance(v, dict):
+            n = v.get("name") or v.get("title") or v.get("hotel")
+            if n:
+                names.append(str(n))
+        elif isinstance(v, str):
+            names.append(v)
     return names
 
 
 def hotel_order(fallback):
-    """Порядок отелей: hotels.json -> данные пикапа. Ничего не роняет."""
     for rel in ("hotels.json", "data/hotels.json", "config/hotels.json"):
         p = BASE_DIR / rel
         if not p.exists():
@@ -146,24 +177,27 @@ def hotel_order(fallback):
             extra = [h for h in fallback if h not in names]
             if extra:
                 print(f"WARN в {rel} нет отелей: {', '.join(extra)} — добавлены в конец")
-            return names + extra, rel
+            return names + extra
     if fallback:
         print("WARN hotels.json не найден или пуст — порядок отелей взят из данных пикапа")
-        return list(fallback), None
-    return [], None
+    return list(fallback)
 
 
-def weighted(vals, weights):
-    pairs = [(v, w) for v, w in zip(vals, weights) if v is not None and w]
-    if not pairs:
-        pairs = [(v, 1) for v in vals if v is not None]
-    s = sum(w for _, w in pairs)
-    if not s:
-        return None
-    return sum(v * w for v, w in pairs) / s
+def weighted_total(present, adr_key, nights_key, rev_key=None):
+    if rev_key:
+        pairs = [(n.get(rev_key), n.get(nights_key)) for n in present]
+        pairs = [(r, w) for r, w in pairs if r is not None and w]
+        if pairs and sum(w for _, w in pairs):
+            return sum(r for r, _ in pairs) / sum(w for _, w in pairs)
+    pairs = [(n.get(adr_key), n.get(nights_key)) for n in present]
+    pairs = [(a, w) for a, w in pairs if a is not None and w]
+    if pairs:
+        return sum(a * w for a, w in pairs) / sum(w for _, w in pairs)
+    adrs = [n.get(adr_key) for n in present if n.get(adr_key) is not None]
+    return sum(adrs) / len(adrs) if adrs else None
 
 
-def style_cell(cell, value, numfmt, negative=False, total=False):
+def style_cell(cell, value, numfmt, total=False):
     cell.border = BORDER
     if value is None:
         if total:
@@ -175,16 +209,13 @@ def style_cell(cell, value, numfmt, negative=False, total=False):
     if total:
         cell.fill = TOTAL_FILL
         cell.font = Font(bold=True)
-    elif negative:
+    elif value < 0:
         cell.fill = NEG_FILL
 
 
-def export_month(month, records, hotels, out_path):
+def export_month(month, recs, hotels, out_path):
     ndays = calendar.monthrange(month.year, month.month)[1]
     days = [date(month.year, month.month, dd) for dd in range(1, ndays + 1)]
-
-    k0, k1, k2 = MONTH_KEY[month.month]
-    K0, K1, K2 = keys_for(k0), keys_for(k1), keys_for(k2)
     m1 = month.month % 12 + 1
     m2 = (month.month + 1) % 12 + 1
     labels = [MONTH_UP[month.month], MONTH_UP[month.month] + " ADR",
@@ -199,16 +230,14 @@ def export_month(month, records, hotels, out_path):
     ws.cell(row=2, column=1,
             value=f"Месяц отчёта: {MONTH_TITLE[month.month]} {month.year}").font = Font(bold=True, size=11)
 
-    # Шапка: даты (своя ячейка на каждый день) и подписи колонок
     ws.merge_cells(start_row=4, start_column=1, end_row=5, end_column=1)
     c = ws.cell(row=4, column=1, value="Объект")
     c.font = Font(bold=True)
     c.alignment = CENTER
     for rr in (4, 5):
         for cc in range(1, last_col + 1):
-            cell = ws.cell(row=rr, column=cc)
-            cell.fill = HDR_FILL
-            cell.border = BORDER
+            ws.cell(row=rr, column=cc).fill = HDR_FILL
+            ws.cell(row=rr, column=cc).border = BORDER
     for i, d in enumerate(days):
         c0 = 2 + 5 * i
         ws.merge_cells(start_row=4, start_column=c0, end_row=4, end_column=c0 + 4)
@@ -220,77 +249,45 @@ def export_month(month, records, hotels, out_path):
             lc.font = Font(bold=True)
             lc.alignment = CENTER
 
-    # Данные
     r = 6
     for hotel in hotels:
         ws.cell(row=r, column=1, value=hotel).alignment = LEFT
         ws.cell(row=r, column=1).border = BORDER
         for i, d in enumerate(days):
-            m = records.get(d, {}).get(hotel)
+            n = recs.get(d, {}).get(hotel)
             c0 = 2 + 5 * i
-            vals = (
-                first_num(m, K0["growth"]) if m else None,
-                first_num(m, K0["adr"]) if m else None,
-                first_num(m, K1["growth"]) if m else None,
-                first_num(m, K1["adr"]) if m else None,
-                first_num(m, K2["growth"]) if m else None,
-            )
+            vals = ((n or {}).get("growth0"), (n or {}).get("adr0"),
+                    (n or {}).get("growth1"), (n or {}).get("adr1"),
+                    (n or {}).get("growth2"))
             for j, v in enumerate(vals):
                 style_cell(ws.cell(row=r, column=c0 + j),
-                           None if v is None else int(round(v)), "0",
-                           negative=(j in (0, 2, 4) and v is not None and v < 0))
+                           None if v is None else int(round(v)), "0")
         r += 1
 
-    # Итоги
     ws.cell(row=r, column=1, value="Итого прирост").font = Font(bold=True)
     ws.cell(row=r, column=1).alignment = LEFT
     for i, d in enumerate(days):
-        rec_hotels = records.get(d, {})
-        present = [rec_hotels.get(h) for h in hotels if rec_hotels.get(h)]
+        present = [recs.get(d, {}).get(h) for h in hotels]
+        present = [n for n in present if n]
         c0 = 2 + 5 * i
-
-        g0 = [first_num(m, K0["growth"]) for m in present]
-        g0 = [v for v in g0 if v is not None]
-        style_cell(ws.cell(row=r, column=c0),
-                   int(round(sum(g0))) if g0 else None, "0", total=True)
-
-        rev_sum, nt_sum = 0.0, 0.0
-        for m in present:
-            rv, nt = first_num(m, K0["rev"]), first_num(m, K0["nights"])
-            if rv is not None and nt:
-                rev_sum += rv
-                nt_sum += nt
-        if nt_sum:
-            t0 = rev_sum / nt_sum
-        else:
-            t0 = weighted([first_num(m, K0["adr"]) for m in present],
-                          [first_num(m, K0["nights"]) for m in present])
+        for key, off in (("growth0", 0), ("growth1", 2), ("growth2", 4)):
+            vals = [n.get(key) for n in present if n.get(key) is not None]
+            style_cell(ws.cell(row=r, column=c0 + off),
+                       int(round(sum(vals))) if vals else None, "0", total=True)
+        t0 = weighted_total(present, "adr0", "nights0", "rev0")
         style_cell(ws.cell(row=r, column=c0 + 1),
                    None if t0 is None else int(round(t0)), "#,##0", total=True)
+        t1 = weighted_total(present, "adr1", "nights1")
+        style_cell(ws.cell(row=r, column=c0 + 3),
+                   None if t1 is None else int(round(t1)), "#,##0", total=True)
 
-        for K, col_off in ((K1, 2), (K2, 4)):
-            gv = [first_num(m, K["growth"]) for m in present]
-            gv = [v for v in gv if v is not None]
-            style_cell(ws.cell(row=r, column=c0 + col_off),
-                       int(round(sum(gv))) if gv else None, "0", total=True)
-            av = [first_num(m, K["adr"]) for m in present]
-            nts = [first_num(m, K["nights"]) for m in present]
-            t = weighted(av, nts) if any(nts) else weighted(av, [None] * len(av))
-            style_cell(ws.cell(row=r, column=c0 + col_off + 1),
-                       None if t is None else int(round(t)), "#,##0", total=True)
-
-    # Оформление
     ws.column_dimensions["A"].width = 32
     for i in range(len(days)):
         c0 = 2 + 5 * i
-        ws.column_dimensions[get_column_letter(c0)].width = 9
-        ws.column_dimensions[get_column_letter(c0 + 1)].width = 12
-        ws.column_dimensions[get_column_letter(c0 + 2)].width = 9
-        ws.column_dimensions[get_column_letter(c0 + 3)].width = 12
-        ws.column_dimensions[get_column_letter(c0 + 4)].width = 9
-        for rr in (4, 5):
-            ws.cell(row=rr, column=c0 + 4).border = Border(
-                left=THIN, right=MEDIUM, top=THIN, bottom=THIN)
+        for off, w in ((0, 9), (1, 12), (2, 9), (3, 12), (4, 9)):
+            ws.column_dimensions[get_column_letter(c0 + off)].width = w
+        ws.cell(row=5, column=c0 + 4).border = Border(
+            left=THIN, right=MEDIUM, top=THIN, bottom=THIN)
         ws.cell(row=r, column=c0 + 4).border = Border(
             left=THIN, right=MEDIUM, top=THIN, bottom=THIN)
 
@@ -319,16 +316,15 @@ def main():
         if not recs:
             print(f"INFO {path.name}: данных за {MONTH_TITLE[month.month]} {month.year} нет — пропуск")
             continue
-
         names = []
         for day in sorted(recs):
             for h in recs[day]:
                 if h not in names:
                     names.append(h)
-        hotels, src = hotel_order(names)
-        if not hotels:
-            hotels = names
-
+        hotels = hotel_order(names) or names
+        if not any(recs[d].get(h, {}).get("adr0") is not None for d in recs for h in recs[d]):
+            print("WARN фактический ADR дня в данных не найден — колонка ADR будет пустой "
+                  "(проверьте, что новый fetch уже отработал)")
         out_path = EXCEL_DIR / f"{month:%Y-%m}.xlsx"
         export_month(month, recs, hotels, out_path)
         built += 1
