@@ -1,3 +1,4 @@
+
 import os
 import json
 import calendar
@@ -11,12 +12,13 @@ PICKUP_DIR = os.path.join(DATA_DIR, "pickup")
 HISTORY_FILE = os.path.join(DATA_DIR, "pickup_history.json")
 CONFIG_FILE = "hotels.json"
 
-# Граница суток для расчёта прироста — 09:00 по московскому времени.
-# GitHub-раннеры работают в UTC, поэтому все снимки метим московским временем (UTC+3),
-# а прирост всегда считается от снимка вчерашнего дня, ближайшего к 09:00.
-# Ручные дневные запуски историю пополняют, но отчёт за день не перезаписывают.
-BOUNDARY = "09:00"
-MSK_OFFSET_HOURS = 3
+# Московское время (UTC+3): на GitHub-раннерах системный пояс UTC,
+# поэтому все метки времени приводим к МСК.
+MSK_TZ = datetime.timezone(datetime.timedelta(hours=3))
+# Граница отчётного окна: "вчера 09:00 -> сегодня 09:00"
+ANCHOR_TIME = "09:00"
+# Сколько дней истории снимков храним
+HISTORY_DAYS = 62
 
 MONTH_NAMES_RU = [
     'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -138,73 +140,57 @@ def load_base_hotels():
     return hotels
 
 
+def _mins(hhmm):
+    try:
+        h, m = str(hhmm).split(":")
+        return int(h) * 60 + int(m)
+    except Exception:
+        return 9 * 60  # 09:00
+
+
+def anchor_dist(hhmm):
+    return abs(_mins(hhmm) - _mins(ANCHOR_TIME))
+
+
 def load_history():
+    hist = {}
     if os.path.exists(HISTORY_FILE):
         try:
             with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
+                hist = json.load(f)
         except Exception:
-            return {}
-    return {}
+            hist = {}
+    if not isinstance(hist, dict):
+        hist = {}
+    # Совместимость со старыми форматами:
+    #  - {дата: {месяц: {...}}}                -> снимок без времени, считаем утренним (09:00)
+    #  - {дата: {"time": ..., "months": ...}}  -> вариант с другим именем ключа времени
+    for hotel, days in list(hist.items()):
+        if not isinstance(days, dict):
+            continue
+        for d, snap in list(days.items()):
+            if isinstance(snap, dict) and "m" not in snap:
+                if "months" in snap:
+                    t = snap.get("time") or snap.get("t") or "09:00"
+                    days[d] = {"t": t, "m": snap["months"]}
+                else:
+                    days[d] = {"t": "09:00", "m": snap}
+    return hist
 
 
-def parse_hist_key(key):
-    """Ключ истории: '2026-12-21' (старый формат) или '2026-12-21T09:01' (новый).
-    Старые ключи без времени считаем утренними (09:00)."""
-    if "T" in key:
-        d, t = key.split("T", 1)
-        return d, t[:5]
-    return key, BOUNDARY
-
-
-def minutes_of(t):
-    try:
-        h, m = t.split(":")[:2]
-        return int(h) * 60 + int(m)
-    except Exception:
-        return 540  # 09:00
-
-
-def closest_to_boundary(keys):
-    if not keys:
-        return None
-    return min(keys, key=lambda k: abs(minutes_of(parse_hist_key(k)[1]) - minutes_of(BOUNDARY)))
-
-
-def get_anchor_key(h_hist, today_iso):
-    """Снимок-якорь для расчёта прироста: из вчерашнего дня берём снапшот,
-    ближайший к 09:00. Если вчера снимков нет — последний более ранний."""
-    yesterday = (datetime.date.fromisoformat(today_iso) - datetime.timedelta(days=1)).isoformat()
-    k = closest_to_boundary([x for x in h_hist if parse_hist_key(x)[0] == yesterday])
-    if k:
-        return k
-    earlier = sorted(x for x in h_hist if parse_hist_key(x)[0] < today_iso)
-    return earlier[-1] if earlier else None
-
-
-def should_write_report(month_report, today_iso, run_time):
-    """В отчёт пишем, только если текущий запуск ближе к 09:00, чем уже записанный.
-    Так ручные дневные запуски не портят утренний снимок отчёта."""
-    existing = month_report.get("runTimes", {}).get(today_iso)
-    if existing is None:
-        return True
-    return abs(minutes_of(run_time) - minutes_of(BOUNDARY)) < abs(minutes_of(existing) - minutes_of(BOUNDARY))
-
-
-def save_history(hist, today):
-    # Храним последние 62 дня (по дате снимка), независимо от числа снимков в день
-    cutoff = (today - datetime.timedelta(days=62)).isoformat()
+def save_history(hist):
+    all_dates = sorted({d for days in hist.values() if isinstance(days, dict) for d in days})
+    keep = set(all_dates[-HISTORY_DAYS:])
     for hotel in list(hist.keys()):
-        h = hist[hotel]
-        if isinstance(h, dict):
-            hist[hotel] = {k: h[k] for k in h if parse_hist_key(k)[0] >= cutoff}
+        if isinstance(hist[hotel], dict):
+            hist[hotel] = {d: s for d, s in hist[hotel].items() if d in keep}
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(HISTORY_FILE, "w", encoding="utf-8") as f:
         json.dump(hist, f, ensure_ascii=False, indent=2)
 
 
 def calc_delta(today_data, prev_data):
-    """Возвращает (delta_nights, delta_rev) или (None, None), если прошлого снимка нет."""
+    # Возвращает (delta_nights, delta_rev) или (None, None), если прошлого снимка нет.
     if not prev_data:
         return None, None
     # Если прошлый снимок был пустым/нулевым (старый баг), не считаем от нуля
@@ -215,50 +201,73 @@ def calc_delta(today_data, prev_data):
     return round(dn, 2), round(dr, 2)
 
 
-def sync_pickup():
-    os.makedirs(PICKUP_DIR, exist_ok=True)
-    hotels = load_base_hotels()
-    api_keys = get_api_keys()
-    history = load_history()
-
-    now = datetime.datetime.utcnow() + datetime.timedelta(hours=MSK_OFFSET_HOURS)
-    today = now.date()
-    today_iso = today.isoformat()
-    run_time = now.strftime("%H:%M")
-
-    m0 = (today.year, today.month)
-    d1 = add_months(datetime.date(today.year, today.month, 1), 1)
-    d2 = add_months(datetime.date(today.year, today.month, 1), 2)
-    m1 = (d1.year, d1.month)
-    m2 = (d2.year, d2.month)
-    month_keys = [
-        f"{m0[0]:04d}-{m0[1]:02d}",
-        f"{m1[0]:04d}-{m1[1]:02d}",
-        f"{m2[0]:04d}-{m2[1]:02d}"
-    ]
-
-    # Отчётный день — всегда один: вчерашний
-    base_date = today - datetime.timedelta(days=1)
-    period_days = 1
-    date_caption = f"{base_date.strftime('%d')} {MONTH_NAMES_RU[base_date.month - 1].lower()}"
-    base_iso = base_date.isoformat()
-
-    pickup_month_file = os.path.join(PICKUP_DIR, f"{month_keys[0]}.json")
-    if os.path.exists(pickup_month_file):
-        with open(pickup_month_file, "r", encoding="utf-8") as f:
-            month_report = json.load(f)
+def load_month_report(path, month_keys):
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                report = json.load(f)
+        except Exception:
+            report = None
     else:
-        month_report = {
+        report = None
+    if not isinstance(report, dict) or not report:
+        report = {
             "month": month_keys[0],
             "months": month_keys,
             "dates": [],
             "captions": {},
             "hotelRows": [],
-            "totals": {}
+            "totals": {},
+            "runs": {}
         }
+    report.setdefault("month", month_keys[0])
+    report.setdefault("months", month_keys)
+    report.setdefault("dates", [])
+    report.setdefault("captions", {})
+    report.setdefault("hotelRows", [])
+    report.setdefault("totals", {})
+    report.setdefault("runs", {})
+    # Миграция старого ключа "hotels" -> "hotelRows"
+    if "hotels" in report and "hotelRows" not in report:
+        report["hotelRows"] = report.pop("hotels")
+    return report
 
-    if "hotels" in month_report and "hotelRows" not in month_report:
-        month_report["hotelRows"] = month_report.pop("hotels")
+
+def sync_pickup(now=None):
+    os.makedirs(PICKUP_DIR, exist_ok=True)
+    hotels = load_base_hotels()
+    api_keys = get_api_keys()
+    history = load_history()
+
+    if now is None:
+        now = datetime.datetime.now(MSK_TZ)
+    run_time_str = now.strftime("%H:%M")
+
+    # Отчётный день — всегда один: вчерашний (окно "вчера 09:00 -> сегодня 09:00").
+    # Прирост за день D пишется в колонку D, а не в колонку даты запуска.
+    base_date = now.date() - datetime.timedelta(days=1)
+    base_iso = base_date.isoformat()
+    date_caption = f"{base_date.strftime('%d')} {MONTH_NAMES_RU[base_date.month - 1].lower()}"
+
+    # Месяцы — от ОТЧЁТНОГО дня, а не от даты запуска:
+    # так 31 декабря остаётся в декабрьском файле, а утренний прогон 1 января
+    # открывает январский отчёт с колонкой "31 декабря".
+    first = datetime.date(base_date.year, base_date.month, 1)
+    d1 = add_months(first, 1)
+    d2 = add_months(first, 2)
+    month_keys = [
+        f"{base_date.year:04d}-{base_date.month:02d}",
+        f"{d1.year:04d}-{d1.month:02d}",
+        f"{d2.year:04d}-{d2.month:02d}",
+    ]
+    month_tuples = [
+        (base_date.year, base_date.month),
+        (d1.year, d1.month),
+        (d2.year, d2.month),
+    ]
+
+    pickup_month_file = os.path.join(PICKUP_DIR, f"{month_keys[0]}.json")
+    month_report = load_month_report(pickup_month_file, month_keys)
 
     rows_by_name = {h["name"]: h for h in month_report.get("hotelRows", [])}
     for h in hotels:
@@ -269,6 +278,25 @@ def sync_pickup():
 
     ordered_names = [h["name"] for h in hotels]
     month_report["hotelRows"] = [rows_by_name[n] for n in ordered_names if n in rows_by_name]
+
+    # Строгая привязка к 09:00: отчёт за отчётный день пишет только тот запуск,
+    # который ближе всего к 09:00. Ручные дневные запуски историю копят,
+    # но колонку отчёта не перезаписывают.
+    today_iso_run = now.date().isoformat()
+    runs = month_report.setdefault("runs", {})
+    stored_time = runs.get(today_iso_run)
+    have_snapshot_today = any(
+        isinstance(days, dict) and today_iso_run in days for days in history.values()
+    )
+    if stored_time is None or not have_snapshot_today or anchor_dist(run_time_str) < anchor_dist(stored_time):
+        write_report = True
+        runs[today_iso_run] = run_time_str
+    else:
+        write_report = False
+        print(
+            f"ℹ️ Запуск {run_time_str} дальше от 09:00, чем уже записанный снимок ({stored_time}) "
+            f"— отчёт за {date_caption} не перезаписан"
+        )
 
     day_col = {}
     total_cur_n = 0.0
@@ -287,7 +315,7 @@ def sync_pickup():
 
         today_by_m = {}
         h_ok = True
-        for mk, (yy, mm) in zip(month_keys, [m0, m1, m2]):
+        for mk, (yy, mm) in zip(month_keys, month_tuples):
             nights, rev, status = fetch_month_otb(api_key, yy, mm)
             if status != "OK":
                 print(f"❌ {name} {mk}: {status}")
@@ -295,10 +323,26 @@ def sync_pickup():
             today_by_m[mk] = {"nights": nights, "rev": rev}
 
         h_hist = history.setdefault(name, {})
+        # Снимок дня: в истории храним тот, что ближе к 09:00.
+        # Утренний автопрогон остаётся опорной точкой, ручные дневные его не затирают.
+        existing_snap = h_hist.get(today_iso_run)
+        if h_ok and (
+            existing_snap is None
+            or anchor_dist(run_time_str) <= anchor_dist(existing_snap.get("t", "09:00"))
+        ):
+            h_hist[today_iso_run] = {"t": run_time_str, "m": today_by_m}
 
-        # Якорь: снимок вчерашнего дня, ближайший к 09:00 (ручные запуски не сдвигают границу)
-        anchor_key = get_anchor_key(h_hist, today_iso)
-        prev_by_m = h_hist.get(anchor_key, {}) if anchor_key else {}
+        if not write_report:
+            continue
+
+        # Опорный снимок прошлого дня: ближайший к 09:00.
+        # Если прошлого дня не было (прогон не состоялся) — берём последний более ранний,
+        # тогда в колонку попадёт суммарный прирост за несколько дней.
+        prev_snap = h_hist.get(base_iso)
+        if prev_snap is None:
+            prev_dates = sorted(d for d in h_hist if d < base_iso)
+            prev_snap = h_hist[prev_dates[-1]] if prev_dates else None
+        prev_by_m = (prev_snap or {}).get("m", {})
 
         cur_today = today_by_m[month_keys[0]]
         nxt_today = today_by_m[month_keys[1]]
@@ -312,7 +356,7 @@ def sync_pickup():
         nxt_dn, _ = calc_delta(nxt_today, nxt_prev)
         aft_dn, _ = calc_delta(aft_today, aft_prev)
 
-        # ADR прироста текущего месяца = Δвыручки / Δночей
+        # ADR отчётного дня = Δвыручки / Δночей за окно 09:00->09:00
         if cur_dn is not None and cur_dn != 0 and cur_dr is not None:
             cur_adr = round(cur_dr / cur_dn, 0)
         else:
@@ -337,52 +381,32 @@ def sync_pickup():
         all_next_nights += nxt_today["nights"]
         all_next_rev += nxt_today["rev"]
 
-        # История: сохраняем КАЖДЫЙ снимок с меткой времени (обновится при повторном
-        # запуске в ту же минуту). Анкор для прироста всё равно выбирается по близости к 09:00.
-        if not h_ok:
-            print(f"⚠️ {name}: снимок сегодня не сохранён в историю (были ошибки API)")
-        else:
-            h_hist[f"{today_iso}T{run_time}"] = today_by_m
+    save_history(history)
 
-    total_cur_adr = round(total_cur_r / total_cur_n, 0) if total_cur_n not in (0, 0.0) else 0
+    if write_report:
+        total_cur_adr = round(total_cur_r / total_cur_n, 0) if total_cur_n else 0
+        # Средневзвешенный ADR следующего месяца по всему портфелю — из текущих снимков
+        total_next_adr = round(all_next_rev / all_next_nights, 0) if all_next_nights > 0 else 0
 
-    # Средневзвешенный ADR следующего месяца по всему портфелю — из текущих снимков
-    total_next_adr = round(all_next_rev / all_next_nights, 0) if all_next_nights > 0 else 0
-
-    # Пишем в отчёт только если этот запуск ближе к 09:00, чем уже записанный за сегодня
-    if not should_write_report(month_report, today_iso, run_time):
-        print(
-            f"ℹ️ Запуск {run_time} дальше от {BOUNDARY}, чем уже записанный снимок "
-            f"({month_report.get('runTimes', {}).get(today_iso)}) — отчёт за сегодня не перезаписан, "
-            f"снимок сохранён в историю."
-        )
-    else:
-        month_report.setdefault("runTimes", {})[today_iso] = run_time
-
-        if today_iso not in month_report["dates"]:
-            month_report["dates"].append(today_iso)
+        if base_iso not in month_report["dates"]:
+            month_report["dates"].append(base_iso)
             month_report["dates"].sort()
+        month_report["months"] = month_keys
+        month_report["captions"][base_iso] = date_caption
 
-        month_report.setdefault("captions", {})[today_iso] = date_caption
+        for name, col in day_col.items():
+            row = rows_by_name.get(name)
+            if row is not None:
+                row["byDate"][base_iso] = col
 
-        for h in hotels:
-            name = h["name"]
-            col = day_col.get(name)
-            if not col:
-                continue
-            row = rows_by_name[name]
-            row["byDate"][today_iso] = col
-
-        month_report.setdefault("totals", {})[today_iso] = {
+        month_report["totals"][base_iso] = {
             "curNights": total_cur_n,
             "curAdr": total_cur_adr,
             "nextNights": total_next_n,
             "nextAdr": total_next_adr,
             "afterNights": total_after_n,
-            "periodDays": period_days
+            "periodDays": 1
         }
-
-    save_history(history, today)
 
     with open(pickup_month_file, "w", encoding="utf-8") as f:
         json.dump(month_report, f, ensure_ascii=False, indent=2)
@@ -397,12 +421,13 @@ def sync_pickup():
     with open(os.path.join(PICKUP_DIR, "index.json"), "w", encoding="utf-8") as f:
         json.dump(months_found, f, ensure_ascii=False, indent=2)
 
-    print(
-        f"✅ PickUp {month_keys[0]} за {today_iso} {run_time} (дней: {period_days}): "
-        f"тек {total_cur_n:.0f} (ADR {total_cur_adr:.0f}), "
-        f"след {total_next_n:.0f} (ADR {total_next_adr:.0f}), "
-        f"после {total_after_n:.0f}"
-    )
+    if write_report:
+        print(
+            f"✅ PickUp {month_keys[0]} за {base_iso} (снимок {run_time_str}): "
+            f"тек {total_cur_n:.0f} (ADR {total_cur_adr:.0f}), "
+            f"след {total_next_n:.0f} (ADR {total_next_adr:.0f}), "
+            f"после {total_after_n:.0f}"
+        )
 
 
 if __name__ == "__main__":
