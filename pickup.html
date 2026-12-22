@@ -119,6 +119,18 @@
   function shortMonth(m){ const [y,mo]=m.split('-'); return MONTH_NAMES[Number(mo)-1].slice(0,3).toUpperCase(); }
   function shortDate(iso){ const [,m,d]=iso.split('-'); return `${d}.${m}`; }
 
+  // Фактический ADR отчётного дня. Пишется fetch'ем в поле dayAdr (при любом
+  // запуске). В старых записях dayAdr нет — там показываем прочерк,
+  // чтобы дельта (старое поле curAdr) не выглядела как ADR.
+  function adrOf(c){
+    if (c && c.dayAdr != null && c.dayAdr !== '' && Number(c.dayAdr) !== 0) return Number(c.dayAdr);
+    return null;
+  }
+  function fmtAdr(c){
+    const v = adrOf(c);
+    return v == null ? '—' : fmtNum(v);
+  }
+
   async function initMonths() {
     const resp = await fetch('./data/pickup/index.json?t=' + Date.now());
     const months = await resp.json();
@@ -166,7 +178,7 @@
         const c = (h.byDate && h.byDate[iso]) || {};
         const cls = v => Number(v||0)<0?'neg':(Number(v||0)>0?'pos':'muted');
         cells += `<td class="group-start ${cls(c.curNights)}">${fmtSigned(c.curNights)}</td>
-                  <td>${fmtNum(c.curAdr)}</td>
+                  <td>${fmtAdr(c)}</td>
                   <td class="${cls(c.nextNights)}">${fmtSigned(c.nextNights)}</td>
                   <td>${fmtNum(c.nextAdr)}</td>
                   <td class="${cls(c.afterNights)}">${fmtSigned(c.afterNights)}</td>`;
@@ -178,7 +190,7 @@
     dates.forEach(iso => {
       const t = (d.totals && d.totals[iso]) || {};
       totalCells += `<td class="group-start">${fmtSigned(t.curNights)}</td>
-                     <td>${fmtNum(t.curAdr)}</td>
+                     <td>${fmtAdr(t)}</td>
                      <td>${fmtSigned(t.nextNights)}</td>
                      <td>${fmtNum(t.nextAdr)}</td>
                      <td>${fmtSigned(t.afterNights)}</td>`;
@@ -229,14 +241,16 @@
       const row = [h.name];
       dates.forEach(iso => {
         const c = (h.byDate && h.byDate[iso]) || {};
-        row.push(c.curNights || 0, Math.round(c.curAdr || 0), c.nextNights || 0, Math.round(c.nextAdr || 0), c.afterNights || 0);
+        const adr = adrOf(c);
+        row.push(c.curNights || 0, adr == null ? '' : Math.round(adr), c.nextNights || 0, Math.round(c.nextAdr || 0), c.afterNights || 0);
       });
       rows.push(row);
     });
     const totalRow = ['Итого прирост'];
     dates.forEach(iso => {
       const t = (d.totals && d.totals[iso]) || {};
-      totalRow.push(t.curNights || 0, Math.round(t.curAdr || 0), t.nextNights || 0, Math.round(t.nextAdr || 0), t.afterNights || 0);
+      const adr = adrOf(t);
+      totalRow.push(t.curNights || 0, adr == null ? '' : Math.round(adr), t.nextNights || 0, Math.round(t.nextAdr || 0), t.afterNights || 0);
     });
     rows.push(totalRow);
 
