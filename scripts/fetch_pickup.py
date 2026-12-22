@@ -3,20 +3,22 @@
 """
 fetch_pickup.py — сбор данных Pick Up по отелям через API TravelLine.
 
-Логика:
-  * конфиг отелей — из HOTELS_CONFIG (JSON прямо в секрете или путь к файлу);
-  * API-ключ отеля: сначала из самого отеля в конфиге (tl_api_key / api_key /
-    apikey / key), затем из TL_API_KEY / TL_API_KEYS (JSON-словарь id -> ключ,
-    список через запятую/перевод строки в порядке отелей или общий один ключ);
-  * накопленные продажи за три месяца (отчётный месяц + два следующих) снимаются
-    подневно (dateKind=1) и суммируются до текущего дня;
-  * прирост = разница между текущим снимком и снимком предыдущего дня (утро);
-  * фактический ADR за отчётный день (вчера) — по логике отчёта «Доходность и
-    загрузка»: выручка за проживание (проживание + ранний заезд + поздний выезд)
-    делённая на продано номероночей ЭТОГО дня;
-  * результат — data/pickup/<ГГГГ-ММ>.json, снимки — data/pickup/history/snapshots.json.
-Ручной запуск после 12:00 МСК только добавляет снимок в историю, колонки не трогает.
-Записи с датой >= даты запуска вычищаются; 31 декабря остаётся в декабре (привязка к отчётному дню).
+Что делает:
+  * читает конфиг отелей из HOTELS_CONFIG (JSON прямо в секрете или путь к файлу);
+  * ключ API отеля: поле в конфиге (tl_api_key/api_key/apikey/key) ->
+    TL_API_KEYS (JSON-словарь id->ключ или список через запятую) -> TL_API_KEY;
+  * снимает накопленные продажи за три месяца (отчётный + два следующих)
+    подневно (dateKind=1) и суммирует до текущего дня;
+  * утренний запуск (до 12:00 МСК) пишет приросты — дельту к снимку предыдущего
+    утра — по всем трём месяцам;
+  * фактический ADR отчётного дня (вчера) пишется при ЛЮБОМ запуске: выручка за
+    проживание (проживание + ранний заезд + поздний выезд, без допуслуг) /
+    продано номероночей ЭТОГО дня — как в отчёте «Доходность и загрузка»;
+  * ручной запуск после 12:00 МСК обновляет только фактический ADR отчётного дня,
+    приросты не трогает;
+  * формат результата — hotelRows/byDate (curNights/curAdr/nextNights/nextAdr/
+    afterNights + dayAdr/dayRev/dayNights), совместим с дашбордом и экспортом;
+  * записи с датой >= даты запуска вычищаются; 31 декабря остаётся в декабре.
 """
 
 import json
@@ -41,7 +43,14 @@ LIVING_PATTERNS = (
     "late check",
 )
 
-MONTH_KEYS = {12: "dec", 1: "jan", 2: "feb"}
+# старые снимки могли хранить итоги под ключами dec/jan/feb
+OLD_MKEY = {12: "dec", 1: "jan", 2: "feb"}
+
+GROWTH_KEY = ["curNights", "nextNights", "afterNights"]
+
+MONTH_GEN = {1: "января", 2: "февраля", 3: "марта", 4: "апреля", 5: "мая",
+             6: "июня", 7: "июля", 8: "августа", 9: "сентября",
+             10: "октября", 11: "ноября", 12: "декабря"}
 
 
 def log(msg):
@@ -221,32 +230,15 @@ def day_stats(key, hid, day):
     return nights, revenue
 
 
-# ---------------------------------------------------------------- файлы месяцев
-
-def load_month_file(path):
-    if path.exists():
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data, dict) and "days" in data:
-                return data
-        except json.JSONDecodeError:
-            pass
-    return {"days": {}}
-
-
-def prune_days(data, run_date):
-    stale = [d for d in data["days"] if d >= run_date.isoformat()]
-    for d in stale:
-        del data["days"][d]
-    if stale:
-        log(f"Удалены устаревшие записи: {', '.join(stale)}")
-
+# ---------------------------------------------------------------- история снимков
 
 def load_history():
     path = HISTORY_DIR / "snapshots.json"
     if path.exists():
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
         except json.JSONDecodeError:
             pass
     return {}
@@ -279,13 +271,102 @@ def previous_morning_snapshot(hist, run_dt):
     return hist.get(best_ts) if best_ts else None
 
 
+def prev_totals(prev_snap, hid, month_iso):
+    """Итоги отеля из снимка предыдущего дня. Понимает новые ключи (YYYY-MM)
+    и старые (dec/jan/feb)."""
+    if not prev_snap:
+        return None
+    rec = prev_snap.get(hid) or {}
+    t = rec.get(month_iso)
+    if isinstance(t, dict) and "nights" in t:
+        return t
+    try:
+        old = OLD_MKEY.get(int(month_iso[5:7]))
+    except ValueError:
+        old = None
+    if old:
+        t = rec.get(old)
+        if isinstance(t, dict) and "nights" in t:
+            return t
+    return None
+
+
+# ---------------------------------------------------------------- файлы месяцев
+
+def new_month_file():
+    return {"hotelRows": [], "captions": {}, "totals": {}, "runTimes": {},
+            "runs": {}, "months": []}
+
+
+def load_month_file(path):
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("hotelRows"), list):
+                data.setdefault("captions", {})
+                data.setdefault("totals", {})
+                data.setdefault("runTimes", {})
+                data.setdefault("runs", {})
+                data.setdefault("months", [])
+                return data
+        except Exception:
+            pass
+    return new_month_file()
+
+
+def prune_month(data, run_date):
+    cutoff = run_date.isoformat()
+    for row in data["hotelRows"]:
+        bd = row.get("byDate") or {}
+        for d in [d for d in bd if d >= cutoff]:
+            del bd[d]
+    for d in [d for d in data["captions"] if d >= cutoff]:
+        del data["captions"][d]
+    for d in [d for d in data["totals"] if d >= cutoff]:
+        del data["totals"][d]
+
+
+def rebuild_totals(data):
+    """Пересчитывает totals по строкам: суммы приростов, средневзвешенный ADR."""
+    sums = {}
+    for row in data["hotelRows"]:
+        for d, m in (row.get("byDate") or {}).items():
+            t = sums.setdefault(d, {"curNights": 0, "nextNights": 0,
+                                    "afterNights": 0, "_rev": 0.0, "_nt": 0.0,
+                                    "_wadr": 0.0, "_wn": 0.0})
+            for key in ("curNights", "nextNights", "afterNights"):
+                v = m.get(key)
+                if isinstance(v, (int, float)):
+                    t[key] += v
+            rev, nt = m.get("dayRev"), m.get("dayNights")
+            if isinstance(rev, (int, float)) and nt:
+                t["_rev"] += rev
+                t["_nt"] += nt
+            n2, a2 = m.get("nextNights"), m.get("nextAdr")
+            if isinstance(n2, (int, float)) and n2 and isinstance(a2, (int, float)):
+                t["_wadr"] += n2 * a2
+                t["_wn"] += n2
+    out = {}
+    for d, t in sums.items():
+        rec = {}
+        for key in ("curNights", "nextNights", "afterNights"):
+            if t[key]:
+                rec[key] = t[key]
+        if t["_nt"]:
+            rec["curAdr"] = round(t["_rev"] / t["_nt"], 2)
+        if t["_wn"]:
+            rec["nextAdr"] = round(t["_wadr"] / t["_wn"], 2)
+        out[d] = rec
+    data["totals"] = out
+
+
 # ---------------------------------------------------------------- main
 
 def main():
     run_dt = now_msk()
     report_day = run_dt.date() - timedelta(days=1)
     morning = run_dt.hour < 12
-    mode = "утренний" if morning else "ручной"
+    mode = "утренний" if morning else "ручной (только ADR дня)"
     log(f"Запуск {run_dt:%d.%m.%Y %H:%M} | отчётный день: {report_day.isoformat()} | режим: {mode}")
 
     hotels = load_hotels()
@@ -297,26 +378,27 @@ def main():
     for _ in range(3):
         months.append((yy, mm))
         yy, mm = next_month(yy, mm)
-    mkeys = {y: MONTH_KEYS.get(m, f"{y:04d}-{m:02d}") for y, m in months}
+    month_iso = [f"{y:04d}-{m:02d}" for (y, m) in months]
 
     hist = load_history()
-    current = {}   # hotel_id -> {name, totals: {mkey: {nights, revenue}}}
 
+    current = {}
+    name_to_hid = {}
     for hotel, key in zip(hotels, keys):
         if not key:
             continue
         hid = str(hotel.get("tl_hotel_id") or hotel.get("id"))
         name = hotel.get("name") or hid
+        name_to_hid.setdefault(name, hid)
         totals = {}
-        for (yy, mm) in months:
-            mkey = mkeys[yy]
+        for (y, m), iso in zip(months, month_iso):
             try:
-                n, rev = month_totals(key, hid, yy, mm)
-                totals[mkey] = {"nights": n, "revenue": round(rev, 2)}
-                if (yy, mm) == (report_day.year, report_day.month):
-                    log(f"{name}: {mkey} накоплено {n} ночей, выручка {rev:,.0f} ₽")
+                n, rev = month_totals(key, hid, y, m)
+                totals[iso] = {"nights": n, "revenue": round(rev, 2)}
+                if (y, m) == months[0]:
+                    log(f"{name}: {iso} накоплено {n} ночей, выручка {rev:,.0f} ₽")
             except Exception as exc:
-                log(f"ОШИБКА: {name}, {mkey}: {exc}")
+                log(f"ОШИБКА: {name}, {iso}: {exc}")
         current[hid] = {"name": name, "totals": totals}
 
     if not current:
@@ -324,21 +406,21 @@ def main():
 
     # --- фактический ADR за отчётный день ---
     day_stats_map = {}
-    for hid, obj in current.items():
-        for hotel, k in zip(hotels, keys):
-            if str(hotel.get("tl_hotel_id") or hotel.get("id")) == hid:
-                key = k
-                break
+    for hotel, key in zip(hotels, keys):
         if not key:
+            continue
+        hid = str(hotel.get("tl_hotel_id") or hotel.get("id"))
+        name = hotel.get("name") or hid
+        if hid not in current:
             continue
         try:
             n, rev = day_stats(key, hid, report_day)
             adr = round(rev / n, 2) if n else None
             day_stats_map[hid] = {"nights": n, "revenue": round(rev, 2), "adr": adr}
-            log(f"ADR за {report_day.isoformat()} — {obj['name']}: {n} ноч., {rev:,.0f} ₽"
+            log(f"ADR за {report_day.isoformat()} — {name}: {n} ноч., {rev:,.0f} ₽"
                 + (f", ADR {adr:,.2f}" if adr is not None else ""))
         except Exception as exc:
-            log(f"ОШИБКА ADR: {obj['name']} за {report_day.isoformat()}: {exc}")
+            log(f"ОШИБКА ADR: {name} за {report_day.isoformat()}: {exc}")
 
     # --- снимок в историю (каждый запуск) ---
     hist[run_dt.isoformat()] = {hid: obj["totals"] for hid, obj in current.items()}
@@ -354,63 +436,76 @@ def main():
             pass
     save_history(hist)
 
-    if not morning:
-        log("Ручной запуск после 12:00: снимок сохранён в историю, колонки не тронуты")
-        return
-
-    # --- приросты: только утренний запуск обновляет колонки отчёта ---
-    prev = previous_morning_snapshot(hist, run_dt)
-    no_prev = prev is None
-    if no_prev:
+    # --- запись отчётного дня в файл месяца ---
+    prev = previous_morning_snapshot(hist, run_dt) if morning else {}
+    if morning and not prev:
         log("Нет снимка предыдущего дня — приросты за этот день не записываются (только ADR)")
-        prev = {}
 
-    report_mkey = mkeys.get(report_day.year) or f"{report_day.year:04d}-{report_day.month:02d}"
+    report_iso = f"{report_day.year:04d}-{report_day.month:02d}"
+    path = DATA_DIR / f"{report_iso}.json"
+    data = load_month_file(path)
+    prune_month(data, run_dt.date())
 
-    for (yy, mm) in months:
-        mkey = mkeys[yy]
-        path = DATA_DIR / f"{yy:04d}-{mm:02d}.json"
-        data = load_month_file(path)
-        prune_days(data, run_dt.date())
-        day_key = report_day.isoformat()
-        if (yy, mm) != (report_day.year, report_day.month):
-            # отчётный день принадлежит другому месяцу — этот файл не трогаем
-            data["updated"] = run_dt.isoformat()
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    data["month"] = report_iso
+    data["months"] = month_iso
+
+    rows_by_name = {row.get("name"): row for row in data["hotelRows"]}
+    names_order = [h.get("name") or str(h.get("tl_hotel_id") or h.get("id"))
+                   for h in hotels]
+    extra = [n for n in rows_by_name if n and n not in names_order]
+    names_order += extra
+
+    day_key = report_day.isoformat()
+    for name in names_order:
+        row = rows_by_name.get(name)
+        if row is None:
+            row = {"name": name, "byDate": {}}
+            data["hotelRows"].append(row)
+            rows_by_name[name] = row
+        entry = row.setdefault("byDate", {}).setdefault(day_key, {})
+        entry.setdefault("hasPrev", False)
+
+        hid = name_to_hid.get(name)
+        obj = current.get(hid) if hid else None
+        if obj is None:
             continue
-        day_entry = data["days"].setdefault(day_key, {})
-        tot_n = tot_rev = 0.0
-        for hid, obj in current.items():
-            cur = obj["totals"].get(mkey, {}).get("nights", 0)
-            old = (prev.get(hid) or {}).get(mkey, {}).get("nights", cur)
-            delta = int(cur - old)
-            entry = day_entry.setdefault(hid, {})
-            if not no_prev:
-                entry[mkey] = delta
-            ds = day_stats_map.get(hid)
-            if ds:
-                entry[f"{mkey}_adr"] = ds["adr"]
-                entry[f"{mkey}_rev"] = ds["revenue"]
-                entry[f"{mkey}_n"] = ds["nights"]
-                if ds["adr"] is not None:
-                    tot_n += ds["nights"]
-                    tot_rev += ds["revenue"]
-            # расчётный средний ADR для остальных месяцев
-            for (yy2, mm2) in months:
-                if (yy2, mm2) == (yy, mm):
-                    continue
-                mk2 = mkeys[yy2]
-                t2 = obj["totals"].get(mk2, {})
-                if t2.get("nights"):
-                    entry[f"{mk2}_adr"] = round(t2["revenue"] / t2["nights"], 2)
-        if tot_n:
-            log(f"Итого ADR за {day_key}: {tot_rev:,.0f} ₽ / {int(tot_n)} ноч. = {tot_rev / tot_n:,.2f}")
-        data["updated"] = run_dt.isoformat()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    log(f"Готово: отчёт за {report_day.isoformat()} обновлён")
+        # приросты — только утренний запуск
+        if morning:
+            wrote = False
+            for i, iso in enumerate(month_iso):
+                cur_t = obj["totals"].get(iso) or {}
+                p_t = prev_totals(prev, hid, iso) or {}
+                cur_n, old_n = cur_t.get("nights"), p_t.get("nights")
+                if cur_n is None or old_n is None:
+                    continue
+                entry[GROWTH_KEY[i]] = int(cur_n - old_n)
+                wrote = True
+            entry["hasPrev"] = wrote
+
+        # фактический ADR дня — при любом запуске
+        ds = day_stats_map.get(hid)
+        if ds and ds["adr"] is not None:
+            entry["curAdr"] = ds["adr"]
+            entry["dayAdr"] = ds["adr"]
+            entry["dayRev"] = ds["revenue"]
+            entry["dayNights"] = ds["nights"]
+
+        # расчётный средний ADR следующего месяца
+        t_next = obj["totals"].get(month_iso[1]) or {}
+        if t_next.get("nights"):
+            entry["nextAdr"] = round(t_next["revenue"] / t_next["nights"], 2)
+
+    data["captions"][day_key] = f"{report_day.day} {MONTH_GEN[report_day.month]}"
+    data["dates"] = sorted(data["captions"].keys())
+    data["runTimes"][run_dt.date().isoformat()] = run_dt.strftime("%H:%M")
+    data["runs"][run_dt.date().isoformat()] = run_dt.strftime("%H:%M")
+    rebuild_totals(data)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    log(f"Готово: {path} обновлён (день {day_key})"
+        + ("" if morning else " — приросты не тронуты"))
 
 
 if __name__ == "__main__":
