@@ -1,9 +1,5 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Экспорт Pick Up (прирост ночёй) в Excel: таблица на весь месяц, полосы по 5 дней."""
 
 import os
-import re
 import json
 import calendar
 import datetime
@@ -17,202 +13,218 @@ DATA_DIR = "data"
 PICKUP_DIR = os.path.join(DATA_DIR, "pickup")
 OUT_DIR = os.path.join(PICKUP_DIR, "excel")
 
-REPORT_RE = re.compile(r"^\d{4}-\d{2}\.json$")
+MONTH_NAMES_RU = [
+    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+]
+MONTH_GEN_RU = [
+    'ЯНВАРЬ', 'ФЕВРАЛЬ', 'МАРТ', 'АПРЕЛЬ', 'МАЙ', 'ИЮНЬ',
+    'ИЮЛЬ', 'АВГУСТ', 'СЕНТЯБРЬ', 'ОКТЯБРЬ', 'НОЯБРЬ', 'ДЕКАБРЬ'
+]
 
-MONTHS_GEN = ["января", "февраля", "марта", "апреля", "мая", "июня",
-              "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+BAND_SIZE = 5
+# Порядок колонок на каждую дату: месяцы из report["months"]
+VALUE_FIELDS = ["curNights", "curAdr", "nextNights", "nextAdr", "afterNights"]
 
-BAND = 5          # дат в одной полосе
-MET_COLS = 5      # метрик на дату: ДЕКАБРЬ, ДЕКАБРЬ ADR, ЯНВАРЬ, ЯНВАРЬ ADR, ФЕВРАЛЬ
-
-# --- стили ---
-THIN = Side(style="thin", color="B8B8B8")
+THIN = Side(style="thin", color="A6A6A6")
 BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
-FILL_DATE = PatternFill("solid", fgColor="DDEBF7")   # строка с датами
-FILL_METRIC = PatternFill("solid", fgColor="D9E1F2") # строка с метриками
-FILL_TOTAL = PatternFill("solid", fgColor="FFF2CC")  # строка "Итого прирост"
-FILL_NEG = PatternFill("solid", fgColor="D9D9D9")    # отрицательные значения
-FONT_BOLD = Font(bold=True)
-NUM_FMT = "#,##0"
-AL_CENTER = Alignment(horizontal="center", vertical="center", wrap_text=True)
-AL_LEFT = Alignment(horizontal="left", vertical="center")
-AL_RIGHT = Alignment(horizontal="right", vertical="center")
-
-METRIC_LABELS = ["ДЕКАБРЬ", "ДЕКАБРЬ ADR", "ЯНВАРЬ", "ЯНВАРЬ ADR", "ФЕВРАЛЬ"]
+HDR_FILL = PatternFill("solid", fgColor="DCE6F1")
+TOT_FILL = PatternFill("solid", fgColor="FFF2A8")
+NEG_FILL = PatternFill("solid", fgColor="D9D9D9")
+CENTER = Alignment(horizontal="center", vertical="center", wrap_text=True)
+LEFT = Alignment(horizontal="left", vertical="center")
 
 
-def load_json(path):
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+def month_files():
+    files = []
+    for fn in os.listdir(PICKUP_DIR):
+        if fn.endswith(".json") and fn != "index.json":
+            mid = fn[:-5]
+            if len(mid) == 7 and mid[4] == "-":
+                files.append(mid)
+    return sorted(files)
 
 
-def collect_dates(report):
-    """Все даты месяца, для которых есть данные (по отелям и итогам)."""
-    keys = set()
+def caption_for(iso, captions):
+    # Подпись строим строго от самой даты, чтобы ничего не сдвигалось
+    dd = datetime.date(int(iso[:4]), int(iso[5:7]), int(iso[8:10]))
+    return f"{dd.strftime('%d')} {MONTH_NAMES_RU[dd.month - 1].lower()}"
+
+
+def month_dates(mid, report):
+    y, m = int(mid[:4]), int(mid[5:7])
+    prefix = mid
+    present = set(report.get("dates") or [])
     for row in report.get("hotelRows") or []:
-        by = row.get("byDate")
-        if isinstance(by, dict):
-            for k, v in by.items():
-                if isinstance(v, dict):
-                    keys.add(k)
-    for k in (report.get("totals") or {}):
-        keys.add(k)
-    month = report.get("month")
-    if month:
-        keys = {k for k in keys if isinstance(k, str) and k.startswith(month + "-")}
-    return sorted(keys)
-
-
-def month_grid(year, month, dates):
-    """Сетка дат месяца: от первой даты с данными до конца месяца."""
-    last_day = calendar.monthrange(year, month)[1]
-    if not dates:
-        first_day = 1
+        present.update((row.get("byDate") or {}).keys())
+    present.update((report.get("totals") or {}).keys())
+    present = {d for d in present if isinstance(d, str) and d.startswith(prefix)}
+    if present:
+        start_day = min(int(d[8:10]) for d in present)
     else:
-        first_day = datetime.date.fromisoformat(dates[0]).day
-    return [datetime.date(year, month, d).isoformat() for d in range(first_day, last_day + 1)]
+        start_day = 1
+    last_day = calendar.monthrange(y, m)[1]
+    return [f"{y:04d}-{m:02d}-{d:02d}" for d in range(max(1, start_day), last_day + 1)]
 
 
-def entry_values(entry):
-    """5 значений одной даты в порядке метрик; None — пустая ячейка."""
-    if not isinstance(entry, dict):
-        return [None] * MET_COLS
-    out = []
-    for key in ("curNights", "curAdr", "nextNights", "nextAdr", "afterNights"):
-        v = entry.get(key)
-        out.append(None if v is None else v)
-    return out
+def col_values(rows, d, field):
+    vals = [(r.get("byDate") or {}).get(d, {}).get(field) for r in rows]
+    return [v for v in vals if isinstance(v, (int, float))]
 
 
-def caption_for(iso):
-    d = datetime.date.fromisoformat(iso)
-    return f"{d.day} {MONTHS_GEN[d.month - 1]}"
+def totals_for(rows, totals, d, field):
+    t = totals.get(d) or {}
+    if field in t:
+        return t[field]
+    if field.endswith("Adr"):
+        nums = [v for v in col_values(rows, d, field) if v != 0]
+        return round(sum(nums) / len(nums), 0) if nums else None
+    nums = col_values(rows, d, field)
+    return round(sum(nums), 2) if nums else None
 
 
-def build_sheet(wb, month, report):
-    ws = wb.create_sheet(title=month)
-    hotel_rows = report.get("hotelRows") or []
+def write_band(ws, row, band_dates, col_labels, rows, totals):
+    # Шапка 1: даты (объединённые по 5 колонок)
+    for i, d in enumerate(band_dates):
+        c0 = 2 + i * 5
+        ws.merge_cells(start_row=row, start_column=c0, end_row=row, end_column=c0 + 4)
+        cell = ws.cell(row=row, column=c0, value=caption_for(d, {}))
+        cell.font = Font(bold=True, size=10)
+        cell.alignment = CENTER
+        for cc in range(c0, c0 + 5):
+            ws.cell(row=row, column=cc).fill = HDR_FILL
+            ws.cell(row=row, column=cc).border = BORDER
+    a = ws.cell(row=row, column=1, value="")
+    a.fill = HDR_FILL
+    a.border = BORDER
+    ws.row_dimensions[row].height = 20
+    row += 1
+
+    # Шапка 2: названия колонок
+    for i in range(len(band_dates)):
+        for j, lab in enumerate(col_labels):
+            c = 2 + i * 5 + j
+            cell = ws.cell(row=row, column=c, value=lab)
+            cell.font = Font(bold=True, size=8)
+            cell.alignment = CENTER
+            cell.fill = HDR_FILL
+            cell.border = BORDER
+    a = ws.cell(row=row, column=1, value="Объект")
+    a.font = Font(bold=True, size=9)
+    a.alignment = LEFT
+    a.fill = HDR_FILL
+    a.border = BORDER
+    ws.row_dimensions[row].height = 30
+    row += 1
+
+    # Строки отелей
+    for r in rows:
+        name = r.get("name") or ""
+        cell = ws.cell(row=row, column=1, value=name)
+        cell.alignment = LEFT
+        cell.font = Font(size=9)
+        cell.border = BORDER
+        by_date = r.get("byDate") or {}
+        for i, d in enumerate(band_dates):
+            col = by_date.get(d) or {}
+            for j, field in enumerate(VALUE_FIELDS):
+                c = 2 + i * 5 + j
+                v = col.get(field)
+                cell = ws.cell(row=row, column=c)
+                if isinstance(v, (int, float)):
+                    cell.value = v
+                    cell.number_format = "0"
+                    if v < 0:
+                        cell.fill = NEG_FILL
+                cell.border = BORDER
+        row += 1
+
+    # Строка "Итого прирост": суммы приростов + средневзвешенный ADR
+    tot_cell = ws.cell(row=row, column=1, value="Итого прирост")
+    tot_cell.font = Font(bold=True, size=9)
+    tot_cell.alignment = LEFT
+    tot_cell.border = BORDER
+    max_col = 1 + len(band_dates) * 5
+    for cc in range(1, max_col + 1):
+        ws.cell(row=row, column=cc).fill = TOT_FILL
+        ws.cell(row=row, column=cc).border = BORDER
+    for i, d in enumerate(band_dates):
+        for j, field in enumerate(VALUE_FIELDS):
+            c = 2 + i * 5 + j
+            v = totals_for(rows, totals, d, field)
+            cell = ws.cell(row=row, column=c)
+            if isinstance(v, (int, float)):
+                cell.value = v
+                cell.number_format = "0"
+                cell.font = Font(bold=True, size=9)
+                if v < 0:
+                    cell.fill = NEG_FILL
+    row += 1
+    return row
+
+
+def build_month(mid, report):
+    y, m = int(mid[:4]), int(mid[5:7])
+    months = [str(x) for x in (report.get("months") or [mid])][:3]
+    gen = []
+    for mk in months:
+        try:
+            gen.append(MONTH_GEN_RU[int(mk[5:7]) - 1])
+        except Exception:
+            gen.append("")
+    while len(gen) < 3:
+        gen.append("")
+    col_labels = [gen[0], f"{gen[0]} ADR", gen[1], f"{gen[1]} ADR", gen[2]]
+
+    rows = report.get("hotelRows") or []
     totals = report.get("totals") or {}
+    dates = month_dates(mid, report)
 
-    year, mon = int(month[:4]), int(month[5:7])
-    grid = month_grid(year, mon, collect_dates(report))
-    bands = [grid[i:i + BAND] for i in range(0, len(grid), BAND)] or [[]]
+    wb = Workbook()
+    ws = wb.active
+    ws.title = f"{MONTH_NAMES_RU[m - 1]} {y}"
+    ws.cell(row=1, column=1, value="Pick Up — прирост номероночей").font = Font(bold=True, size=14)
+    ws.cell(row=2, column=1, value=f"Месяц отчёта: {MONTH_NAMES_RU[m - 1]} {y}").font = Font(bold=True, size=11)
 
-    n_hotels = len(hotel_rows)
-    table_w = 1 + BAND * MET_COLS  # ширина полной полосы (с колонкой "Объект")
-
-    # ширины колонок
-    ws.column_dimensions["A"].width = 30
-    for c in range(2, table_w + 1):
+    ws.column_dimensions["A"].width = 34
+    for c in range(2, 2 + len(dates) * 5):
         ws.column_dimensions[get_column_letter(c)].width = 11
 
-    r = 1
-    for band in bands:
-        band_w = 1 + len(band) * MET_COLS  # ширина этой полосы (может быть неполной)
+    row = 4
+    for band_start in range(0, len(dates), BAND_SIZE):
+        band_dates = dates[band_start:band_start + BAND_SIZE]
+        row = write_band(ws, row, band_dates, col_labels, rows, totals)
 
-        # --- шапка полосы ---
-        r_date, r_met = r, r + 1
-        # "Объект" — на два ряда
-        ws.merge_cells(start_row=r_date, start_column=1, end_row=r_met, end_column=1)
-        cell = ws.cell(row=r_date, column=1, value="Объект")
-        cell.font = FONT_BOLD
-        cell.alignment = AL_CENTER
-        for rr in (r_date, r_met):
-            ws.cell(row=rr, column=1).fill = FILL_METRIC
-            ws.cell(row=rr, column=1).border = BORDER
-
-        for i, iso in enumerate(band):
-            c0 = 2 + i * MET_COLS
-            # подпись даты на 5 колонок
-            ws.merge_cells(start_row=r_date, start_column=c0, end_row=r_date, end_column=c0 + MET_COLS - 1)
-            cell = ws.cell(row=r_date, column=c0, value=caption_for(iso))
-            cell.font = FONT_BOLD
-            cell.alignment = AL_CENTER
-            for cc in range(c0, c0 + MET_COLS):
-                ws.cell(row=r_date, column=cc).fill = FILL_DATE
-                ws.cell(row=r_date, column=cc).border = BORDER
-                mcell = ws.cell(row=r_met, column=cc, value=METRIC_LABELS[cc - c0])
-                mcell.font = FONT_BOLD
-                mcell.alignment = AL_CENTER
-                mcell.fill = FILL_METRIC
-                mcell.border = BORDER
-
-        # --- строки отелей ---
-        row0 = r_met + 1
-        for hi, h in enumerate(hotel_rows):
-            rr = row0 + hi
-            by = h.get("byDate") if isinstance(h.get("byDate"), dict) else {}
-            name_cell = ws.cell(row=rr, column=1, value=h.get("name") or "")
-            name_cell.alignment = AL_LEFT
-            name_cell.border = BORDER
-            for i, iso in enumerate(band):
-                vals = entry_values(by.get(iso))
-                for j, v in enumerate(vals):
-                    cell = ws.cell(row=rr, column=2 + i * MET_COLS + j)
-                    if v is not None:
-                        cell.value = v
-                        cell.number_format = NUM_FMT
-                        cell.alignment = AL_RIGHT
-                        if isinstance(v, (int, float)) and v < 0:
-                            cell.fill = FILL_NEG
-                    cell.border = BORDER
-
-        # --- строка "Итого прирост" ---
-        r_total = row0 + n_hotels
-        label = ws.cell(row=r_total, column=1, value="Итого прирост")
-        label.font = FONT_BOLD
-        label.alignment = AL_LEFT
-        # заливка и рамка — ровно по ширине полосы
-        for cc in range(1, band_w + 1):
-            ws.cell(row=r_total, column=cc).fill = FILL_TOTAL
-            ws.cell(row=r_total, column=cc).border = BORDER
-        # значения итогов — в колонках метрик ПЕРВОЙ даты полосы
-        if band:
-            first_iso = band[0]
-            vals = entry_values(totals.get(first_iso))
-            for j, v in enumerate(vals):
-                cell = ws.cell(row=r_total, column=2 + j)
-                if v is not None:
-                    cell.value = v
-                    cell.number_format = NUM_FMT
-                    cell.alignment = AL_RIGHT
-                cell.font = FONT_BOLD
-
-        r = r_total + 2  # один пустой ряд между полосами
-
-    # --- печать: альбомный A4, вписать по ширине ---
+    ws.freeze_panes = "B4"
     ws.page_setup.orientation = "landscape"
-    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.paperSize = 9  # A4
     ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 0
     ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
-    ws.print_area = f"A1:{get_column_letter(table_w)}{r - 1}"
-    return ws
-
-
-def export_month(path, out_path):
-    report = load_json(path)
-    month = report.get("month") or os.path.basename(path)[:-5]
-    wb = Workbook()
-    wb.remove(wb.active)
-    build_sheet(wb, month, report)
-    wb.save(out_path)
+    return wb
 
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    files = [f for f in sorted(os.listdir(PICKUP_DIR)) if REPORT_RE.match(f)]
-    done = 0
-    for fn in files:
-        src = os.path.join(PICKUP_DIR, fn)
-        out = os.path.join(OUT_DIR, fn.replace(".json", ".xlsx"))
+    mids = month_files()
+    made = 0
+    for mid in mids:
+        path = os.path.join(PICKUP_DIR, f"{mid}.json")
         try:
-            export_month(src, out)
-            done += 1
-            print(f"Ok: {os.path.abspath(out)}")
+            with open(path, "r", encoding="utf-8") as f:
+                report = json.load(f)
         except Exception as e:
-            print(f"Пропущен {fn}: ошибка {e}")
-    print(f"Сформировано файлов {done} из {len(files)}")
+            print(f"❌ {mid}: не удалось прочитать {e}")
+            continue
+        out = os.path.join(OUT_DIR, f"{mid}.xlsx")
+        try:
+            wb = build_month(mid, report)
+            wb.save(out)
+            made += 1
+            print(f"Ok: {out}")
+        except Exception as e:
+            print(f"❌ {mid}: экспорт не удался: {e}")
+    print(f"Готово: сформировано файлов {made} из {len(mids)}")
 
 
 if __name__ == "__main__":
