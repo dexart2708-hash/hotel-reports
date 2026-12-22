@@ -1,512 +1,490 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-fetch_pickup.py — сбор данных Pick Up по отелям через API TravelLine.
-
-Что делает:
-  * читает конфиг отелей из HOTELS_CONFIG (JSON прямо в секрете или путь к файлу);
-  * ключ API отеля: поле в конфиге (tl_api_key/api_key/apikey/key) ->
-    TL_API_KEYS (JSON-словарь id->ключ или список через запятую) -> TL_API_KEY;
-  * снимает накопленные продажи за три месяца (отчётный + два следующих)
-    подневно (dateKind=1) и суммирует до текущего дня;
-  * утренний запуск (до 12:00 МСК) пишет приросты — дельту к снимку предыдущего
-    утра — по всем трём месяцам;
-  * фактический ADR отчётного дня (вчера) пишется при ЛЮБОМ запуске: выручка за
-    проживание (проживание + ранний заезд + поздний выезд, без допуслуг) /
-    продано номероночей ЭТОГО дня — как в отчёте «Доходность и загрузка»;
-  * ручной запуск после 12:00 МСК обновляет только фактический ADR отчётного дня,
-    приросты не трогает;
-  * формат результата — hotelRows/byDate (curNights/curAdr/nextNights/nextAdr/
-    afterNights + dayAdr/dayRev/dayNights), совместим с дашбордом и экспортом;
-  * записи с датой >= даты запуска вычищаются; 31 декабря остаётся в декабре.
-"""
-
-import json
 import os
-import re
-from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
-
+import json
+import calendar
+import datetime
+import time
 import requests
 
-MSK = timezone(timedelta(hours=3))
-DATA_DIR = Path("data/pickup")
-HISTORY_DIR = DATA_DIR / "history"
-TL_BASE = (os.environ.get("TL_API_BASE") or "https://api.travelline.ru").rstrip("/")
-ANALYTICS_SERVICES = "/publicapi/analytics/services"
+BASE_URL = "https://partner.tlintegration.com/api/webpms/v1"
+DATA_DIR = "data"
+PICKUP_DIR = os.path.join(DATA_DIR, "pickup")
+HISTORY_FILE = os.path.join(DATA_DIR, "pickup_history.json")
+CONFIG_FILE = "hotels.json"
 
-LIVING_PATTERNS = (
-    "проживание",
-    "ранний заезд",
-    "early check",
-    "поздний выезд",
-    "late check",
-)
+# Московское время (UTC+3): на GitHub-раннерах системный пояс UTC,
+# поэтому все метки времени приводим к МСК.
+MSK_TZ = datetime.timezone(datetime.timedelta(hours=3))
+# Граница отчётного окна: "вчера 09:00 -> сегодня 09:00"
+ANCHOR_TIME = "09:00"
+# Сколько дней истории снимков храним
+HISTORY_DAYS = 62
 
-# старые снимки могли хранить итоги под ключами dec/jan/feb
-OLD_MKEY = {12: "dec", 1: "jan", 2: "feb"}
-
-GROWTH_KEY = ["curNights", "nextNights", "afterNights"]
-
-MONTH_GEN = {1: "января", 2: "февраля", 3: "марта", 4: "апреля", 5: "мая",
-             6: "июня", 7: "июля", 8: "августа", 9: "сентября",
-             10: "октября", 11: "ноября", 12: "декабря"}
+MONTH_NAMES_RU = [
+    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+]
 
 
-def log(msg):
-    print(f"INFO {msg}", flush=True)
+def parse_num(val):
+    if val is None or val == "":
+        return 0.0
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).replace("\u00a0", "").replace(" ", "").replace(",", ".")
+    try:
+        return float("".join(ch for ch in s if ch.isdigit() or ch in ".-"))
+    except ValueError:
+        return 0.0
 
 
-def now_msk():
-    return datetime.now(MSK)
+def get_month_range(y, m):
+    days = calendar.monthrange(y, m)[1]
+    start = datetime.date(y, m, 1).strftime("%Y%m%d")
+    end = datetime.date(y, m, days).strftime("%Y%m%d")
+    return start, end
 
 
-def next_month(y, m):
-    return (y + 1, 1) if m == 12 else (y, m + 1)
+def add_months(d, months):
+    m = d.month - 1 + months
+    y = d.year + m // 12
+    m = m % 12 + 1
+    day = min(d.day, calendar.monthrange(y, m)[1])
+    return datetime.date(y, m, day)
 
 
-def month_bounds(y, m):
-    first = date(y, m, 1)
-    last = date(y + (m == 12), 1 if m == 12 else m + 1, 1) - timedelta(days=1)
-    return first, last
+def sum_living(services):
+    """(номероночи, выручка за проживание) из списка услуг."""
+    rev = 0.0
+    nights = 0.0
+    for s in services:
+        if not isinstance(s, dict):
+            continue
+        kind = s.get("kind")
+        name = str(s.get("name") or "")
+        if kind in (0, "0") or "проживан" in name.lower():
+            rev += parse_num(s.get("amount"))
+            nights += parse_num(s.get("quantity"))
+    return nights, rev
 
 
-# ---------------------------------------------------------------- конфиг и ключи
+def fetch_otb(api_key, d_from, d_to, retries=4):
+    """Запрос услуг за период [d_from..d_to]. Возвращает (nights, rev, status)."""
+    url = f"{BASE_URL}/analytics/services"
+    headers = {"X-API-KEY": api_key, "Accept": "application/json"}
+    params = {
+        "startDate": d_from.strftime("%Y%m%d"),
+        "endDate": d_to.strftime("%Y%m%d"),
+        "dateKind": 1,
+    }
 
-def load_hotels():
-    """Читает конфиг отелей: JSON прямо в секрете или путь к файлу."""
-    raw = (os.environ.get("HOTELS_CONFIG") or "").strip()
-    if not raw:
-        raise RuntimeError("Переменная окружения HOTELS_CONFIG не задана")
-    if raw.startswith("{") or raw.startswith("["):
-        cfg = json.loads(raw)
-    else:
-        cfg = json.loads(Path(raw).read_text(encoding="utf-8"))
-    hotels = cfg.get("hotels", cfg) if isinstance(cfg, dict) else cfg
-    if not isinstance(hotels, list) or not hotels:
-        raise RuntimeError("В конфиге не найдено ни одного отеля")
+    last_err = None
+    for attempt in range(1, retries + 1):
+        try:
+            resp = requests.get(url, headers=headers, params=params, timeout=60)
+            if resp.status_code == 429:
+                last_err = "API 429 Too Many Requests"
+                time.sleep(5 * attempt)
+                continue
+            if resp.status_code < 400:
+                payload = resp.json()
+                services = []
+                if isinstance(payload, dict):
+                    data = payload.get("data")
+                    if isinstance(data, dict):
+                        services = data.get("services") or []
+                    elif isinstance(data, list):
+                        services = data
+                    else:
+                        services = payload.get("services") or []
+                elif isinstance(payload, list):
+                    services = payload
+                nights, rev = sum_living(services)
+                time.sleep(0.4)
+                return round(nights, 2), round(rev, 2), "OK"
+
+            last_err = f"API {resp.status_code}: {resp.text[:120]}"
+        except Exception as e:
+            last_err = f"Ошибка: {e}"
+        time.sleep(attempt * 2)
+
+    return 0.0, 0.0, last_err or "Ошибка"
+
+
+def fetch_month_otb(api_key, y, m, retries=4):
+    start, end = get_month_range(y, m)
+    return fetch_otb(
+        api_key,
+        datetime.datetime.strptime(start, "%Y%m%d").date(),
+        datetime.datetime.strptime(end, "%Y%m%d").date(),
+        retries=retries,
+    )
+
+
+def fetch_day_otb(api_key, d, retries=4):
+    """Фактические продажи за конкретный день: (nights, rev, status)."""
+    return fetch_otb(api_key, d, d, retries=retries)
+
+
+def get_api_keys():
+    keys = {}
+
+    raw_keys = os.environ.get("TL_API_KEYS")
+    if raw_keys:
+        try:
+            data = json.loads(raw_keys)
+            if isinstance(data, dict):
+                for k, v in data.items():
+                    keys[str(k).strip()] = str(v).strip()
+        except Exception as e:
+            print("⚠️ TL_API_KEYS:", e)
+
+    raw_legacy = os.environ.get("HOTELS_CONFIG")
+    if raw_legacy:
+        try:
+            data = json.loads(raw_legacy)
+            if isinstance(data, list):
+                for item in data:
+                    if isinstance(item, dict) and item.get("name") and item.get("api_key"):
+                        keys.setdefault(str(item["name"]).strip(), str(item["api_key"]).strip())
+        except Exception as e:
+            print("⚠️ HOTELS_CONFIG:", e)
+
+    return keys
+
+
+def load_base_hotels():
+    with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+        cfg = json.load(f)
+    hotels = []
+    for h in cfg.get("hotels", []):
+        name = str(h.get("name") or "").strip()
+        if name:
+            hotels.append({"name": name})
     return hotels
 
 
-def parse_env_keys():
-    """Разбирает TL_API_KEYS: JSON-словарь id->ключ или список ключей по порядку."""
-    keys = {}
-    raw = (os.environ.get("TL_API_KEYS") or "").strip()
-    if raw:
-        if raw.startswith("{"):
-            try:
-                data = json.loads(raw)
-                if isinstance(data, dict):
-                    keys = {str(k).strip(): str(v).strip() for k, v in data.items()}
-            except json.JSONDecodeError:
-                pass
-        if not keys:
-            parts = [p.strip() for p in re.split(r"[,\n;]+", raw) if p.strip()]
-            if parts:
-                keys["__list__"] = parts
-    single = (os.environ.get("TL_API_KEY") or "").strip()
-    if single:
-        keys.setdefault("__single__", single)
-    return keys
+def _mins(hhmm):
+    try:
+        h, m = str(hhmm).split(":")
+        return int(h) * 60 + int(m)
+    except Exception:
+        return 9 * 60  # 09:00
 
 
-def resolve_key(hotel, index, env_keys):
-    """Ключ отеля: из конфига -> из словаря/списка TL_API_KEYS -> общий TL_API_KEY."""
-    for field in ("tl_api_key", "api_key", "apikey", "key"):
-        v = hotel.get(field)
-        if isinstance(v, str) and v.strip():
-            return v.strip()
-    hid = str(hotel.get("tl_hotel_id") or hotel.get("id") or "").strip()
-    if hid and hid in env_keys:
-        return env_keys[hid]
-    lst = env_keys.get("__list__")
-    if lst and index < len(lst):
-        return lst[index]
-    return env_keys.get("__single__")
+def anchor_dist(hhmm):
+    return abs(_mins(hhmm) - _mins(ANCHOR_TIME))
 
-
-def api_keys(hotels):
-    """Список ключей по отелям; если не нашлось ни у одного — ошибка с диагностикой."""
-    env_keys = parse_env_keys()
-    keys, missing = [], []
-    for i, h in enumerate(hotels):
-        k = resolve_key(h, i, env_keys)
-        keys.append(k)
-        if not k:
-            missing.append(h.get("name") or f"отель #{i + 1}")
-    if all(k is None for k in keys):
-        env_names = sorted(n for n in os.environ
-                           if "TL" in n.upper() or "HOTELS" in n.upper())
-        raise RuntimeError(
-            "Не найден ни один API-ключ TravelLine: в конфиге отелей нет полей "
-            "tl_api_key/api_key, а TL_API_KEY/TL_API_KEYS пусты. "
-            f"Переменные окружения с TL/HOTELS в имени (только имена): {env_names}"
-        )
-    if missing:
-        preview = ", ".join(missing[:5]) + (" и др." if len(missing) > 5 else "")
-        log(f"Предупреждение: нет ключа у {len(missing)} отелей ({preview}) — они будут пропущены")
-    log(f"Ключи API: найдено {sum(1 for k in keys if k)} из {len(keys)}")
-    return keys
-
-
-# ---------------------------------------------------------------- API TravelLine
-
-def tl_request(key, params, timeout=90):
-    """GET к аналитике TravelLine. Возвращает список записей."""
-    url = TL_BASE + ANALYTICS_SERVICES
-    headers = {"X-API-KEY": key, "Accept": "application/json"}
-    resp = requests.get(url, headers=headers, params=params, timeout=timeout)
-    if resp.status_code != 200:
-        raise RuntimeError(
-            f"TL API {resp.status_code} на {ANALYTICS_SERVICES} {params}: {resp.text[:300]}"
-        )
-    data = resp.json()
-    if isinstance(data, list):
-        return data
-    if isinstance(data, dict):
-        for k in ("data", "items", "rows", "records", "result"):
-            if isinstance(data.get(k), list):
-                return data[k]
-    return []
-
-
-def is_living(name):
-    n = (name or "").lower()
-    return any(p in n for p in LIVING_PATTERNS)
-
-
-def sum_day(records):
-    """(номероночи, выручка за проживание) из записей за один день."""
-    revenue, nights = 0.0, 0
-    for r in records:
-        if not is_living(r.get("serviceName") or r.get("service") or r.get("name")):
-            continue
-        amount = r.get("amount") or r.get("total") or r.get("sum") or 0
-        n = r.get("nights") or r.get("nightCount") or r.get("quantity") or 0
-        try:
-            revenue += float(amount)
-            nights += int(n)
-        except (TypeError, ValueError):
-            pass
-    return nights, revenue
-
-
-def month_totals(key, hid, y, m):
-    """Накопленные продажи за месяц до текущего дня: (ночи, выручка за проживание)."""
-    first, last = month_bounds(y, m)
-    params = {
-        "hotelId": hid,
-        "dateFrom": first.isoformat(),
-        "dateTo": last.isoformat(),
-        "dateKind": 1,
-        "grouping": "date",
-    }
-    revenue, nights = 0.0, 0
-    for rec in tl_request(key, params):
-        d = (rec.get("date") or rec.get("dateOfService") or "")[:10]
-        if not d:
-            continue
-        try:
-            if date.fromisoformat(d) > last:
-                continue
-        except ValueError:
-            continue
-        n_day, rev_day = sum_day([rec])
-        revenue += rev_day
-        nights += n_day
-    return nights, revenue
-
-
-def day_stats(key, hid, day):
-    """Фактические продажи за конкретный день: (ночи, выручка за проживание)."""
-    params = {
-        "hotelId": hid,
-        "dateFrom": day.isoformat(),
-        "dateTo": day.isoformat(),
-        "dateKind": 1,
-        "grouping": "date",
-    }
-    nights, revenue = sum_day(tl_request(key, params))
-    return nights, revenue
-
-
-# ---------------------------------------------------------------- история снимков
 
 def load_history():
-    path = HISTORY_DIR / "snapshots.json"
-    if path.exists():
+    hist = {}
+    if os.path.exists(HISTORY_FILE):
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data, dict):
-                return data
-        except json.JSONDecodeError:
-            pass
-    return {}
+            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+                hist = json.load(f)
+        except Exception:
+            hist = {}
+    if not isinstance(hist, dict):
+        hist = {}
+    # Совместимость со старыми форматами:
+    #  - {дата: {месяц: {...}}}                -> снимок без времени, считаем утренним (09:00)
+    #  - {дата: {"time": ..., "months": ...}}  -> вариант с другим именем ключа времени
+    for hotel, days in list(hist.items()):
+        if not isinstance(days, dict):
+            continue
+        for d, snap in list(days.items()):
+            if isinstance(snap, dict) and "m" not in snap:
+                if "months" in snap:
+                    t = snap.get("time") or snap.get("t") or "09:00"
+                    days[d] = {"t": t, "m": snap["months"]}
+                else:
+                    days[d] = {"t": "09:00", "m": snap}
+    return hist
 
 
 def save_history(hist):
-    HISTORY_DIR.mkdir(parents=True, exist_ok=True)
-    (HISTORY_DIR / "snapshots.json").write_text(
-        json.dumps(hist, ensure_ascii=False, indent=1), encoding="utf-8")
+    all_dates = sorted({d for days in hist.values() if isinstance(days, dict) for d in days})
+    keep = set(all_dates[-HISTORY_DAYS:])
+    for hotel in list(hist.keys()):
+        if isinstance(hist[hotel], dict):
+            hist[hotel] = {d: s for d, s in hist[hotel].items() if d in keep}
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+        json.dump(hist, f, ensure_ascii=False, indent=2)
 
 
-def previous_morning_snapshot(hist, run_dt):
-    """Снимок предыдущего дня (желательно 08:00–11:00 МСК)."""
-    target = (run_dt - timedelta(days=1)).astimezone(MSK).date()
-    best_ts, best_hour = None, None
-    for ts, snap in hist.items():
+def calc_delta(today_data, prev_data):
+    # Возвращает (delta_nights, delta_rev) или (None, None), если прошлого снимка нет.
+    if not prev_data:
+        return None, None
+    # Если прошлый снимок был пустым/нулевым (старый баг), не считаем от нуля
+    if prev_data.get("nights", 0) == 0 and prev_data.get("rev", 0) == 0 and today_data["nights"] > 0:
+        return None, None
+    dn = today_data["nights"] - prev_data.get("nights", 0)
+    dr = today_data["rev"] - prev_data.get("rev", 0)
+    return round(dn, 2), round(dr, 2)
+
+
+def load_month_report(path, month_keys):
+    if os.path.exists(path):
         try:
-            dt = datetime.fromisoformat(ts)
-        except ValueError:
-            continue
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=MSK)
-        if dt.astimezone(MSK).date() != target:
-            continue
-        hour = dt.astimezone(MSK).hour
-        if 8 <= hour < 11:
-            return snap
-        if best_ts is None or hour < (best_hour or 24):
-            best_ts, best_hour = ts, hour
-    return hist.get(best_ts) if best_ts else None
-
-
-def prev_totals(prev_snap, hid, month_iso):
-    """Итоги отеля из снимка предыдущего дня. Понимает новые ключи (YYYY-MM)
-    и старые (dec/jan/feb)."""
-    if not prev_snap:
-        return None
-    rec = prev_snap.get(hid) or {}
-    t = rec.get(month_iso)
-    if isinstance(t, dict) and "nights" in t:
-        return t
-    try:
-        old = OLD_MKEY.get(int(month_iso[5:7]))
-    except ValueError:
-        old = None
-    if old:
-        t = rec.get(old)
-        if isinstance(t, dict) and "nights" in t:
-            return t
-    return None
-
-
-# ---------------------------------------------------------------- файлы месяцев
-
-def new_month_file():
-    return {"hotelRows": [], "captions": {}, "totals": {}, "runTimes": {},
-            "runs": {}, "months": []}
-
-
-def load_month_file(path):
-    if path.exists():
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data, dict) and isinstance(data.get("hotelRows"), list):
-                data.setdefault("captions", {})
-                data.setdefault("totals", {})
-                data.setdefault("runTimes", {})
-                data.setdefault("runs", {})
-                data.setdefault("months", [])
-                return data
+            with open(path, "r", encoding="utf-8") as f:
+                report = json.load(f)
         except Exception:
-            pass
-    return new_month_file()
+            report = None
+    else:
+        report = None
+    if not isinstance(report, dict) or not report:
+        report = {
+            "month": month_keys[0],
+            "months": month_keys,
+            "dates": [],
+            "captions": {},
+            "hotelRows": [],
+            "totals": {},
+            "runs": {}
+        }
+    report.setdefault("month", month_keys[0])
+    report.setdefault("months", month_keys)
+    report.setdefault("dates", [])
+    report.setdefault("captions", {})
+    report.setdefault("hotelRows", [])
+    report.setdefault("totals", {})
+    report.setdefault("runs", {})
+    # Миграция старого ключа "hotels" -> "hotelRows"
+    if "hotels" in report and "hotelRows" not in report:
+        report["hotelRows"] = report.pop("hotels")
+    return report
 
 
-def prune_month(data, run_date):
-    cutoff = run_date.isoformat()
-    for row in data["hotelRows"]:
-        bd = row.get("byDate") or {}
-        for d in [d for d in bd if d >= cutoff]:
-            del bd[d]
-    for d in [d for d in data["captions"] if d >= cutoff]:
-        del data["captions"][d]
-    for d in [d for d in data["totals"] if d >= cutoff]:
-        del data["totals"][d]
+def sync_pickup(now=None):
+    os.makedirs(PICKUP_DIR, exist_ok=True)
+    hotels = load_base_hotels()
+    api_keys = get_api_keys()
+    history = load_history()
 
+    if now is None:
+        now = datetime.datetime.now(MSK_TZ)
+    run_time_str = now.strftime("%H:%M")
 
-def rebuild_totals(data):
-    """Пересчитывает totals по строкам: суммы приростов, средневзвешенный ADR."""
-    sums = {}
-    for row in data["hotelRows"]:
-        for d, m in (row.get("byDate") or {}).items():
-            t = sums.setdefault(d, {"curNights": 0, "nextNights": 0,
-                                    "afterNights": 0, "_rev": 0.0, "_nt": 0.0,
-                                    "_wadr": 0.0, "_wn": 0.0})
-            for key in ("curNights", "nextNights", "afterNights"):
-                v = m.get(key)
-                if isinstance(v, (int, float)):
-                    t[key] += v
-            rev, nt = m.get("dayRev"), m.get("dayNights")
-            if isinstance(rev, (int, float)) and nt:
-                t["_rev"] += rev
-                t["_nt"] += nt
-            n2, a2 = m.get("nextNights"), m.get("nextAdr")
-            if isinstance(n2, (int, float)) and n2 and isinstance(a2, (int, float)):
-                t["_wadr"] += n2 * a2
-                t["_wn"] += n2
-    out = {}
-    for d, t in sums.items():
-        rec = {}
-        for key in ("curNights", "nextNights", "afterNights"):
-            if t[key]:
-                rec[key] = t[key]
-        if t["_nt"]:
-            rec["curAdr"] = round(t["_rev"] / t["_nt"], 2)
-        if t["_wn"]:
-            rec["nextAdr"] = round(t["_wadr"] / t["_wn"], 2)
-        out[d] = rec
-    data["totals"] = out
+    # Отчётный день — всегда один: вчерашний (окно "вчера 09:00 -> сегодня 09:00").
+    # Прирост за день D пишется в колонку D, а не в колонку даты запуска.
+    base_date = now.date() - datetime.timedelta(days=1)
+    base_iso = base_date.isoformat()
+    date_caption = f"{base_date.strftime('%d')} {MONTH_NAMES_RU[base_date.month - 1].lower()}"
 
+    # Месяцы — от ОТЧЁТНОГО дня, а не от даты запуска:
+    # так 31 декабря остаётся в декабрьском файле, а утренний прогон 1 января
+    # открывает январский отчёт с колонкой "31 декабря".
+    first = datetime.date(base_date.year, base_date.month, 1)
+    d1 = add_months(first, 1)
+    d2 = add_months(first, 2)
+    month_keys = [
+        f"{base_date.year:04d}-{base_date.month:02d}",
+        f"{d1.year:04d}-{d1.month:02d}",
+        f"{d2.year:04d}-{d2.month:02d}",
+    ]
+    month_tuples = [
+        (base_date.year, base_date.month),
+        (d1.year, d1.month),
+        (d2.year, d2.month),
+    ]
 
-# ---------------------------------------------------------------- main
+    pickup_month_file = os.path.join(PICKUP_DIR, f"{month_keys[0]}.json")
+    month_report = load_month_report(pickup_month_file, month_keys)
 
-def main():
-    run_dt = now_msk()
-    report_day = run_dt.date() - timedelta(days=1)
-    morning = run_dt.hour < 12
-    mode = "утренний" if morning else "ручной (только ADR дня)"
-    log(f"Запуск {run_dt:%d.%m.%Y %H:%M} | отчётный день: {report_day.isoformat()} | режим: {mode}")
+    rows_by_name = {h["name"]: h for h in month_report.get("hotelRows", [])}
+    for h in hotels:
+        if h["name"] not in rows_by_name:
+            row = {"name": h["name"], "byDate": {}}
+            month_report.setdefault("hotelRows", []).append(row)
+            rows_by_name[h["name"]] = row
 
-    hotels = load_hotels()
-    log(f"Конфиг загружен: {len(hotels)} отелей")
-    keys = api_keys(hotels)
+    ordered_names = [h["name"] for h in hotels]
+    month_report["hotelRows"] = [rows_by_name[n] for n in ordered_names if n in rows_by_name]
 
-    months = []
-    yy, mm = report_day.year, report_day.month
-    for _ in range(3):
-        months.append((yy, mm))
-        yy, mm = next_month(yy, mm)
-    month_iso = [f"{y:04d}-{m:02d}" for (y, m) in months]
+    # Строгая привязка к 09:00: приросты за отчётный день пишет только тот запуск,
+    # который ближе всего к 09:00. Ручные дневные запуски историю копят,
+    # приросты не перезаписывают — но фактический ADR дня обновляют всегда.
+    today_iso_run = now.date().isoformat()
+    runs = month_report.setdefault("runs", {})
+    stored_time = runs.get(today_iso_run)
+    have_snapshot_today = any(
+        isinstance(days, dict) and today_iso_run in days for days in history.values()
+    )
+    if stored_time is None or not have_snapshot_today or anchor_dist(run_time_str) < anchor_dist(stored_time):
+        write_report = True
+        runs[today_iso_run] = run_time_str
+    else:
+        write_report = False
+        print(
+            f"ℹ️ Запуск {run_time_str} дальше от 09:00, чем уже записанный снимок ({stored_time}) "
+            f"— приросты за {date_caption} не перезаписаны, ADR дня будет обновлён"
+        )
 
-    hist = load_history()
+    day_col = {}
+    total_cur_n = 0.0
+    total_cur_r = 0.0
+    total_next_n = 0.0
+    total_after_n = 0.0
+    all_next_nights = 0.0
+    all_next_rev = 0.0
+    total_day_n = 0.0
+    total_day_r = 0.0
 
-    current = {}
-    name_to_hid = {}
-    for hotel, key in zip(hotels, keys):
-        if not key:
-            continue
-        hid = str(hotel.get("tl_hotel_id") or hotel.get("id"))
-        name = hotel.get("name") or hid
-        name_to_hid.setdefault(name, hid)
-        totals = {}
-        for (y, m), iso in zip(months, month_iso):
-            try:
-                n, rev = month_totals(key, hid, y, m)
-                totals[iso] = {"nights": n, "revenue": round(rev, 2)}
-                if (y, m) == months[0]:
-                    log(f"{name}: {iso} накоплено {n} ночей, выручка {rev:,.0f} ₽")
-            except Exception as exc:
-                log(f"ОШИБКА: {name}, {iso}: {exc}")
-        current[hid] = {"name": name, "totals": totals}
-
-    if not current:
-        raise RuntimeError("Не удалось получить данные ни по одному отелю")
-
-    # --- фактический ADR за отчётный день ---
-    day_stats_map = {}
-    for hotel, key in zip(hotels, keys):
-        if not key:
-            continue
-        hid = str(hotel.get("tl_hotel_id") or hotel.get("id"))
-        name = hotel.get("name") or hid
-        if hid not in current:
-            continue
-        try:
-            n, rev = day_stats(key, hid, report_day)
-            adr = round(rev / n, 2) if n else None
-            day_stats_map[hid] = {"nights": n, "revenue": round(rev, 2), "adr": adr}
-            log(f"ADR за {report_day.isoformat()} — {name}: {n} ноч., {rev:,.0f} ₽"
-                + (f", ADR {adr:,.2f}" if adr is not None else ""))
-        except Exception as exc:
-            log(f"ОШИБКА ADR: {name} за {report_day.isoformat()}: {exc}")
-
-    # --- снимок в историю (каждый запуск) ---
-    hist[run_dt.isoformat()] = {hid: obj["totals"] for hid, obj in current.items()}
-    cutoff = run_dt - timedelta(days=45)
-    for ts in list(hist):
-        try:
-            dt = datetime.fromisoformat(ts)
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=MSK)
-            if dt < cutoff:
-                del hist[ts]
-        except ValueError:
-            pass
-    save_history(hist)
-
-    # --- запись отчётного дня в файл месяца ---
-    prev = previous_morning_snapshot(hist, run_dt) if morning else {}
-    if morning and not prev:
-        log("Нет снимка предыдущего дня — приросты за этот день не записываются (только ADR)")
-
-    report_iso = f"{report_day.year:04d}-{report_day.month:02d}"
-    path = DATA_DIR / f"{report_iso}.json"
-    data = load_month_file(path)
-    prune_month(data, run_dt.date())
-
-    data["month"] = report_iso
-    data["months"] = month_iso
-
-    rows_by_name = {row.get("name"): row for row in data["hotelRows"]}
-    names_order = [h.get("name") or str(h.get("tl_hotel_id") or h.get("id"))
-                   for h in hotels]
-    extra = [n for n in rows_by_name if n and n not in names_order]
-    names_order += extra
-
-    day_key = report_day.isoformat()
-    for name in names_order:
-        row = rows_by_name.get(name)
-        if row is None:
-            row = {"name": name, "byDate": {}}
-            data["hotelRows"].append(row)
-            rows_by_name[name] = row
-        entry = row.setdefault("byDate", {}).setdefault(day_key, {})
-        entry.setdefault("hasPrev", False)
-
-        hid = name_to_hid.get(name)
-        obj = current.get(hid) if hid else None
-        if obj is None:
+    for h in hotels:
+        name = h["name"]
+        api_key = api_keys.get(name, "")
+        if not api_key:
+            print(f"⚠️ {name}: нет API-ключа")
             continue
 
-        # приросты — только утренний запуск
-        if morning:
-            wrote = False
-            for i, iso in enumerate(month_iso):
-                cur_t = obj["totals"].get(iso) or {}
-                p_t = prev_totals(prev, hid, iso) or {}
-                cur_n, old_n = cur_t.get("nights"), p_t.get("nights")
-                if cur_n is None or old_n is None:
-                    continue
-                entry[GROWTH_KEY[i]] = int(cur_n - old_n)
-                wrote = True
-            entry["hasPrev"] = wrote
+        today_by_m = {}
+        h_ok = True
+        for mk, (yy, mm) in zip(month_keys, month_tuples):
+            nights, rev, status = fetch_month_otb(api_key, yy, mm)
+            if status != "OK":
+                print(f"❌ {name} {mk}: {status}")
+                h_ok = False
+            today_by_m[mk] = {"nights": nights, "rev": rev}
 
-        # фактический ADR дня — при любом запуске
-        ds = day_stats_map.get(hid)
-        if ds and ds["adr"] is not None:
-            entry["curAdr"] = ds["adr"]
-            entry["dayAdr"] = ds["adr"]
-            entry["dayRev"] = ds["revenue"]
-            entry["dayNights"] = ds["nights"]
+        h_hist = history.setdefault(name, {})
+        # Снимок дня: в истории храним тот, что ближе к 09:00.
+        # Утренний автопрогон остаётся опорной точкой, ручные дневные его не затирают.
+        existing_snap = h_hist.get(today_iso_run)
+        if h_ok and (
+            existing_snap is None
+            or anchor_dist(run_time_str) <= anchor_dist(existing_snap.get("t", "09:00"))
+        ):
+            h_hist[today_iso_run] = {"t": run_time_str, "m": today_by_m}
 
-        # расчётный средний ADR следующего месяца
-        t_next = obj["totals"].get(month_iso[1]) or {}
-        if t_next.get("nights"):
-            entry["nextAdr"] = round(t_next["revenue"] / t_next["nights"], 2)
+        # --- фактический ADR отчётного дня (вчера) ---
+        # Выручка за проживание / номероночи ЭТОГО дня, как в отчёте ТЛ
+        # «Доходность и загрузка». Пишется при ЛЮБОМ запуске, приросты не трогает.
+        day_n, day_rev, day_status = fetch_day_otb(api_key, base_date)
+        if day_status != "OK":
+            print(f"❌ {name} день {base_iso}: {day_status}")
+        day_adr = round(day_rev / day_n, 0) if day_n else None
+        if day_status == "OK":
+            if day_n:
+                print(f"ℹ️ {name}: день {base_iso} — {day_n:.0f} ноч., {day_rev:,.0f} ₽, ADR {day_adr:,.0f}")
+                total_day_n += day_n
+                total_day_r += day_rev
+            row = rows_by_name.get(name)
+            if row is not None:
+                entry = row["byDate"].setdefault(base_iso, {})
+                entry["dayNights"] = day_n
+                entry["dayRev"] = round(day_rev, 2)
+                if day_n:
+                    entry["dayAdr"] = day_adr
 
-    data["captions"][day_key] = f"{report_day.day} {MONTH_GEN[report_day.month]}"
-    data["dates"] = sorted(data["captions"].keys())
-    data["runTimes"][run_dt.date().isoformat()] = run_dt.strftime("%H:%M")
-    data["runs"][run_dt.date().isoformat()] = run_dt.strftime("%H:%M")
-    rebuild_totals(data)
+        if not write_report:
+            continue
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    log(f"Готово: {path} обновлён (день {day_key})"
-        + ("" if morning else " — приросты не тронуты"))
+        # Опорный снимок прошлого дня: ближайший к 09:00.
+        # Если прошлого дня не было (прогон не состоялся) — берём последний более ранний,
+        # тогда в колонку попадёт суммарный прирост за несколько дней.
+        prev_snap = h_hist.get(base_iso)
+        if prev_snap is None:
+            prev_dates = sorted(d for d in h_hist if d < base_iso)
+            prev_snap = h_hist[prev_dates[-1]] if prev_dates else None
+        prev_by_m = (prev_snap or {}).get("m", {})
+
+        cur_today = today_by_m[month_keys[0]]
+        nxt_today = today_by_m[month_keys[1]]
+        aft_today = today_by_m[month_keys[2]]
+
+        cur_prev = prev_by_m.get(month_keys[0], {})
+        nxt_prev = prev_by_m.get(month_keys[1], {})
+        aft_prev = prev_by_m.get(month_keys[2], {})
+
+        cur_dn, cur_dr = calc_delta(cur_today, cur_prev)
+        nxt_dn, _ = calc_delta(nxt_today, nxt_prev)
+        aft_dn, _ = calc_delta(aft_today, aft_prev)
+
+        # ADR отчётного дня = Δвыручки / Δночей за окно 09:00->09:00
+        if cur_dn is not None and cur_dn != 0 and cur_dr is not None:
+            cur_adr = round(cur_dr / cur_dn, 0)
+        else:
+            cur_adr = 0
+
+        # ADR следующего месяца — средний за ВЕСЬ следующий месяц
+        nxt_adr = round(nxt_today["rev"] / nxt_today["nights"], 0) if nxt_today["nights"] > 0 else 0
+
+        day_col[name] = {
+            "curNights": cur_dn if cur_dn is not None else 0,
+            "curAdr": cur_adr,
+            "nextNights": nxt_dn if nxt_dn is not None else 0,
+            "nextAdr": nxt_adr,
+            "afterNights": aft_dn if aft_dn is not None else 0,
+            "hasPrev": bool(prev_by_m)
+        }
+
+        total_cur_n += (cur_dn or 0)
+        total_cur_r += (cur_dr or 0)
+        total_next_n += (nxt_dn or 0)
+        total_after_n += (aft_dn or 0)
+        all_next_nights += nxt_today["nights"]
+        all_next_rev += nxt_today["rev"]
+
+    save_history(history)
+
+    # Фактический ADR дня в итогах — при любом запуске
+    if total_day_n:
+        tot = month_report["totals"].setdefault(base_iso, {})
+        tot["dayNights"] = round(total_day_n, 2)
+        tot["dayRev"] = round(total_day_r, 2)
+        tot["dayAdr"] = round(total_day_r / total_day_n, 0)
+
+    if write_report:
+        total_cur_adr = round(total_cur_r / total_cur_n, 0) if total_cur_n else 0
+        # Средневзвешенный ADR следующего месяца по всему портфелю — из текущих снимков
+        total_next_adr = round(all_next_rev / all_next_nights, 0) if all_next_nights > 0 else 0
+
+        if base_iso not in month_report["dates"]:
+            month_report["dates"].append(base_iso)
+            month_report["dates"].sort()
+        month_report["months"] = month_keys
+        month_report["captions"][base_iso] = date_caption
+
+        for name, col in day_col.items():
+            row = rows_by_name.get(name)
+            if row is not None:
+                row["byDate"][base_iso] = col
+
+        month_report["totals"][base_iso] = {
+            "curNights": total_cur_n,
+            "curAdr": total_cur_adr,
+            "nextNights": total_next_n,
+            "nextAdr": total_next_adr,
+            "afterNights": total_after_n,
+            "periodDays": 1
+        }
+
+    with open(pickup_month_file, "w", encoding="utf-8") as f:
+        json.dump(month_report, f, ensure_ascii=False, indent=2)
+
+    months_found = []
+    for fn in os.listdir(PICKUP_DIR):
+        if fn.endswith(".json") and fn != "index.json":
+            mid = fn[:-5]
+            if len(mid) == 7 and mid[4] == "-":
+                months_found.append(mid)
+    months_found.sort(reverse=True)
+    with open(os.path.join(PICKUP_DIR, "index.json"), "w", encoding="utf-8") as f:
+        json.dump(months_found, f, ensure_ascii=False, indent=2)
+
+    if write_report:
+        print(
+            f"✅ PickUp {month_keys[0]} за {base_iso} (снимок {run_time_str}): "
+            f"тек {total_cur_n:.0f} (ADR {total_cur_adr:.0f}), "
+            f"след {total_next_n:.0f} (ADR {total_next_adr:.0f}), "
+            f"после {total_after_n:.0f}"
+        )
+    else:
+        print(f"✅ ADR дня {base_iso} обновлён: {total_day_n:.0f} ноч., {total_day_r:,.0f} ₽, "
+              f"ADR {round(total_day_r / total_day_n, 0):,.0f}" if total_day_n else
+              f"✅ Фактический ADR дня {base_iso}: продаж нет")
 
 
 if __name__ == "__main__":
-    main()
+    sync_pickup()
