@@ -15,7 +15,7 @@ CONFIG_FILE = "hotels.json"
 # поэтому все метки времени приводим к МСК.
 MSK_TZ = datetime.timezone(datetime.timedelta(hours=3))
 # Граница отчётного окна: "вчера 09:00 -> сегодня 09:00"
-ANCHOR_TIME = "12:00"
+ANCHOR_TIME = "06:00"
 # Сколько дней истории снимков храним
 HISTORY_DAYS = 62
 
