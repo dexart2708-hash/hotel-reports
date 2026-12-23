@@ -32,7 +32,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 5859.0,
+          "nextAdr": 5848.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -176,7 +176,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 6094.0,
+          "nextAdr": 6063.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -248,7 +248,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 5241.0,
+          "nextAdr": 5385.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -272,7 +272,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 4199.0,
+          "nextAdr": 4206.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -296,7 +296,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 2175.0,
+          "nextAdr": 2178.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -368,7 +368,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 4514.0,
+          "nextAdr": 4555.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -560,7 +560,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 2808.0,
+          "nextAdr": 2803.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -680,7 +680,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 5181.0,
+          "nextAdr": 5176.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -728,7 +728,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 3161.0,
+          "nextAdr": 3158.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -752,7 +752,7 @@
           "curNights": 0,
           "curAdr": 0,
           "nextNights": 0,
-          "nextAdr": 3768.0,
+          "nextAdr": 3775.0,
           "afterNights": 0,
           "hasPrev": false
         }
@@ -773,7 +773,7 @@
       "curNights": 0.0,
       "curAdr": 0,
       "nextNights": 0.0,
-      "nextAdr": 3829.0,
+      "nextAdr": 3830.0,
       "afterNights": 0.0,
       "periodDays": 1
     }
@@ -784,6 +784,6 @@
   },
   "runs": {
     "2026-12-22": "14:15",
-    "2026-12-23": "05:31"
+    "2026-12-23": "11:18"
   }
 }
