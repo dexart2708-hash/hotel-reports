@@ -190,20 +190,20 @@
       "availableNights": 240.0,
       "soldNights": 200.0,
       "occupancy": 0.8333333333333334,
-      "adr": 2907.579899999999,
-      "revpar": 2422.983249999999,
-      "revenue": 581515.9799999997,
-      "pctPlan": 0.8974012037037034,
-      "yoy": -0.24678291235073724,
-      "factRevenue": 581515.9799999997,
+      "adr": 2907.5798999999997,
+      "revpar": 2422.9832499999998,
+      "revenue": 581515.98,
+      "pctPlan": 0.8974012037037037,
+      "yoy": -0.24678291235073702,
+      "factRevenue": 581515.98,
       "factNights": 200.0,
       "futureRevenue": 0.0,
       "futureNights": 0.0,
-      "futureAdr": 2907.579899999999,
+      "futureAdr": 2907.5798999999997,
       "futureFreeNights": 0.0,
-      "otbRevenue": 581515.9799999997,
+      "otbRevenue": 581515.98,
       "otbNights": 200.0,
-      "otbPctPlan": 0.8974012037037034,
+      "otbPctPlan": 0.8974012037037037,
       "paceOccupancy": 0.8333333333333334,
       "paceExtraNights": 0.0,
       "preMonthFillRate": 0.5,
@@ -218,9 +218,9 @@
       "forecastFactor": 0.925,
       "lastMinuteAdrFactor": 0.8,
       "minPrice": 0.0,
-      "lastMinuteAdr": 2326.063919999999,
-      "forecastRevenue": 581515.9799999997,
-      "forecastPctPlan": 0.8974012037037034,
+      "lastMinuteAdr": 2326.06392,
+      "forecastRevenue": 581515.98,
+      "forecastPctPlan": 0.8974012037037037,
       "forecastOccupancy": 0.8333333333333334,
       "ok": true,
       "status": "OK"
@@ -1219,7 +1219,7 @@
   "daily": [
     {
       "day": 1,
-      "revenue": 1514242.71,
+      "revenue": 1514242.7100000004,
       "nights": 709.0,
       "isPast": true
     },
@@ -1231,7 +1231,7 @@
     },
     {
       "day": 3,
-      "revenue": 1537326.73,
+      "revenue": 1537326.7300000002,
       "nights": 633.0,
       "isPast": true
     },
@@ -1398,5 +1398,5 @@
       "isPast": true
     }
   ],
-  "updatedAt": "2026-12-24 10:33:18"
+  "updatedAt": "2026-12-24 10:45:49"
 }

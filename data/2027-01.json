@@ -12,40 +12,40 @@
       "plan": 0.0,
       "rev2025": 0.0,
       "availableNights": 2263.0,
-      "soldNights": 718.0,
-      "occupancy": 0.3172779496243924,
-      "adr": 5811.646016713092,
-      "revpar": 1843.9071321254971,
-      "revenue": 4172761.84,
+      "soldNights": 721.0,
+      "occupancy": 0.3186036235086169,
+      "adr": 5803.2757836338415,
+      "revpar": 1848.94469288555,
+      "revenue": 4184161.84,
       "pctPlan": 0.0,
       "yoy": 0.0,
       "factRevenue": 0.0,
       "factNights": 0.0,
-      "futureRevenue": 4172761.84,
-      "futureNights": 718.0,
-      "futureAdr": 5811.646016713092,
-      "futureFreeNights": 1545.0,
-      "otbRevenue": 4172761.84,
-      "otbNights": 718.0,
+      "futureRevenue": 4184161.84,
+      "futureNights": 721.0,
+      "futureAdr": 5803.2757836338415,
+      "futureFreeNights": 1542.0,
+      "otbRevenue": 4184161.84,
+      "otbNights": 721.0,
       "otbPctPlan": 0.0,
       "paceOccupancy": 0.0,
-      "paceExtraNights": 772.5,
+      "paceExtraNights": 771.0,
       "preMonthFillRate": 0.5,
-      "pickupNightsPerDay": 23.0,
-      "pickupRevPerDay": 127318.14666666665,
-      "pickupAdr": 5535.571594202897,
-      "pickupExtraNights": 713.0,
+      "pickupNightsPerDay": 23.5,
+      "pickupRevPerDay": 129218.14666666665,
+      "pickupAdr": 5498.644539007091,
+      "pickupExtraNights": 728.5,
       "historyDays": 6,
-      "baseExtraNights": 736.8,
-      "extraNights": 681.54,
-      "extraRevenue": 3772713.4643130424,
+      "baseExtraNights": 745.5,
+      "extraNights": 689.5875,
+      "extraRevenue": 3791796.5410425523,
       "forecastFactor": 0.925,
       "lastMinuteAdrFactor": 0.8,
       "minPrice": 0.0,
-      "lastMinuteAdr": 5535.571594202897,
-      "forecastRevenue": 7945475.304313042,
+      "lastMinuteAdr": 5498.644539007091,
+      "forecastRevenue": 7975958.381042552,
       "forecastPctPlan": 0.0,
-      "forecastOccupancy": 0.6184445426425099,
+      "forecastOccupancy": 0.6233263367211667,
       "ok": true,
       "status": "OK"
     },
@@ -980,40 +980,40 @@
       "plan": 0.0,
       "rev2025": 0.0,
       "availableNights": 3255.0,
-      "soldNights": 931.0,
-      "occupancy": 0.2860215053763441,
-      "adr": 2796.2913533834567,
-      "revpar": 799.7994623655908,
-      "revenue": 2603347.249999998,
+      "soldNights": 949.0,
+      "occupancy": 0.29155145929339477,
+      "adr": 2770.1909905163316,
+      "revpar": 807.6532258064511,
+      "revenue": 2628911.2499999986,
       "pctPlan": 0.0,
       "yoy": 0.0,
       "factRevenue": 0.0,
       "factNights": 0.0,
-      "futureRevenue": 2603347.249999998,
-      "futureNights": 931.0,
-      "futureAdr": 2796.2913533834567,
-      "futureFreeNights": 2324.0,
-      "otbRevenue": 2603347.249999998,
-      "otbNights": 931.0,
+      "futureRevenue": 2628911.2499999986,
+      "futureNights": 949.0,
+      "futureAdr": 2770.1909905163316,
+      "futureFreeNights": 2306.0,
+      "otbRevenue": 2628911.2499999986,
+      "otbNights": 949.0,
       "otbPctPlan": 0.0,
       "paceOccupancy": 0.0,
-      "paceExtraNights": 1162.0,
+      "paceExtraNights": 1153.0,
       "preMonthFillRate": 0.5,
-      "pickupNightsPerDay": 8.666666666666666,
-      "pickupRevPerDay": 27652.300000000356,
-      "pickupAdr": 3190.650000000041,
-      "pickupExtraNights": 268.66666666666663,
+      "pickupNightsPerDay": 11.666666666666666,
+      "pickupRevPerDay": 31912.9666666671,
+      "pickupAdr": 2735.39714285718,
+      "pickupExtraNights": 361.66666666666663,
       "historyDays": 6,
-      "baseExtraNights": 626.0,
-      "extraNights": 579.0500000000001,
-      "extraRevenue": 1619192.5081766907,
+      "baseExtraNights": 678.2,
+      "extraNights": 627.335,
+      "extraRevenue": 1716010.3666143091,
       "forecastFactor": 0.925,
       "lastMinuteAdrFactor": 0.8,
       "minPrice": 0.0,
-      "lastMinuteAdr": 2796.2913533834567,
-      "forecastRevenue": 4222539.758176689,
+      "lastMinuteAdr": 2735.39714285718,
+      "forecastRevenue": 4344921.616614308,
       "forecastPctPlan": 0.0,
-      "forecastOccupancy": 0.4639170506912443,
+      "forecastOccupancy": 0.48428110599078344,
       "ok": true,
       "status": "OK"
     },
@@ -1373,24 +1373,24 @@
   "total": {
     "rooms": 950.0,
     "availableNights": 29450.0,
-    "soldNights": 8859.0,
-    "revenue": 33491465.349999994,
+    "soldNights": 8880.0,
+    "revenue": 33528429.349999994,
     "plan": 0.0,
     "rev2025": 0.0,
-    "otbRevenue": 33491465.349999994,
-    "otbNights": 8859.0,
-    "extraNights": 7066.075,
-    "extraRevenue": 23732058.47864235,
-    "forecastRevenue": 57223523.82864235,
-    "pickupNightsPerDay": 229.49999999999997,
-    "occupancy": 0.30081494057724956,
-    "adr": 3780.5017891409857,
-    "revpar": 1137.2314210526313,
+    "otbRevenue": 33528429.349999994,
+    "otbNights": 8880.0,
+    "extraNights": 7122.407499999999,
+    "extraRevenue": 23847959.41380948,
+    "forecastRevenue": 57376388.76380948,
+    "pickupNightsPerDay": 232.99999999999997,
+    "occupancy": 0.30152801358234294,
+    "adr": 3775.7240259009004,
+    "revpar": 1138.4865653650252,
     "pctPlan": 0.0,
     "yoy": 0.0,
     "otbPctPlan": 0.0,
     "forecastPctPlan": 0.0,
-    "forecastOccupancy": 0.5407495755517827
+    "forecastOccupancy": 0.5433754668930391
   },
   "daily": [
     {
@@ -1449,116 +1449,116 @@
     },
     {
       "day": 10,
-      "revenue": 305515.58999999997,
-      "nights": 163.0,
+      "revenue": 306801.59,
+      "nights": 164.0,
       "isPast": false
     },
     {
       "day": 11,
-      "revenue": 272002.07,
-      "nights": 153.0,
+      "revenue": 273288.07,
+      "nights": 154.0,
       "isPast": false
     },
     {
       "day": 12,
-      "revenue": 300630.98000000004,
-      "nights": 153.0,
+      "revenue": 302067.98000000004,
+      "nights": 154.0,
       "isPast": false
     },
     {
       "day": 13,
-      "revenue": 302967.5200000001,
-      "nights": 152.0,
-      "isPast": false
-    },
-    {
-      "day": 14,
-      "revenue": 283472.62,
-      "nights": 145.0,
-      "isPast": false
-    },
-    {
-      "day": 15,
-      "revenue": 358178.93,
-      "nights": 163.0,
-      "isPast": false
-    },
-    {
-      "day": 16,
-      "revenue": 352088.49,
-      "nights": 162.0,
-      "isPast": false
-    },
-    {
-      "day": 17,
-      "revenue": 248765.18999999994,
-      "nights": 145.0,
-      "isPast": false
-    },
-    {
-      "day": 18,
-      "revenue": 242658.55,
-      "nights": 143.0,
-      "isPast": false
-    },
-    {
-      "day": 19,
-      "revenue": 265878.86,
-      "nights": 143.0,
-      "isPast": false
-    },
-    {
-      "day": 20,
-      "revenue": 252547.09999999998,
-      "nights": 136.0,
-      "isPast": false
-    },
-    {
-      "day": 21,
-      "revenue": 277631.42,
-      "nights": 145.0,
-      "isPast": false
-    },
-    {
-      "day": 22,
-      "revenue": 326693.5299999999,
-      "nights": 150.0,
-      "isPast": false
-    },
-    {
-      "day": 23,
-      "revenue": 356959.29,
-      "nights": 162.0,
-      "isPast": false
-    },
-    {
-      "day": 24,
-      "revenue": 258182.40000000002,
-      "nights": 148.0,
-      "isPast": false
-    },
-    {
-      "day": 25,
-      "revenue": 278639.57000000007,
-      "nights": 157.0,
-      "isPast": false
-    },
-    {
-      "day": 26,
-      "revenue": 296997.67999999993,
-      "nights": 152.0,
-      "isPast": false
-    },
-    {
-      "day": 27,
-      "revenue": 303206.14999999997,
+      "revenue": 304404.5200000001,
       "nights": 153.0,
       "isPast": false
     },
     {
+      "day": 14,
+      "revenue": 284909.62,
+      "nights": 146.0,
+      "isPast": false
+    },
+    {
+      "day": 15,
+      "revenue": 359766.93,
+      "nights": 164.0,
+      "isPast": false
+    },
+    {
+      "day": 16,
+      "revenue": 353676.49,
+      "nights": 163.0,
+      "isPast": false
+    },
+    {
+      "day": 17,
+      "revenue": 250051.18999999994,
+      "nights": 146.0,
+      "isPast": false
+    },
+    {
+      "day": 18,
+      "revenue": 243944.55,
+      "nights": 144.0,
+      "isPast": false
+    },
+    {
+      "day": 19,
+      "revenue": 267315.86,
+      "nights": 144.0,
+      "isPast": false
+    },
+    {
+      "day": 20,
+      "revenue": 253984.09999999998,
+      "nights": 137.0,
+      "isPast": false
+    },
+    {
+      "day": 21,
+      "revenue": 279068.42,
+      "nights": 146.0,
+      "isPast": false
+    },
+    {
+      "day": 22,
+      "revenue": 328281.5299999999,
+      "nights": 151.0,
+      "isPast": false
+    },
+    {
+      "day": 23,
+      "revenue": 358547.29,
+      "nights": 163.0,
+      "isPast": false
+    },
+    {
+      "day": 24,
+      "revenue": 259468.40000000002,
+      "nights": 149.0,
+      "isPast": false
+    },
+    {
+      "day": 25,
+      "revenue": 279925.57000000007,
+      "nights": 158.0,
+      "isPast": false
+    },
+    {
+      "day": 26,
+      "revenue": 302234.67999999993,
+      "nights": 154.0,
+      "isPast": false
+    },
+    {
+      "day": 27,
+      "revenue": 308443.14999999997,
+      "nights": 155.0,
+      "isPast": false
+    },
+    {
       "day": 28,
-      "revenue": 293055.0999999999,
-      "nights": 148.0,
+      "revenue": 296855.0999999999,
+      "nights": 149.0,
       "isPast": false
     },
     {
@@ -1580,5 +1580,5 @@
       "isPast": false
     }
   ],
-  "updatedAt": "2026-12-24 10:34:19"
+  "updatedAt": "2026-12-24 10:46:45"
 }
