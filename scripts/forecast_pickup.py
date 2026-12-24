@@ -1,91 +1,36 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-forecast_pickup.py — прогноз выручки, ADR и загрузки на месяц по каждому отелю.
+"""Прогноз выручки, ADR и загрузки по каждому отелю.
 
-Читает месячный json (data/pickup/<YYYY-MM>.json), который пишет fetch_pickup.py:
-  - по каждому отелю и каждой дате заезда: проданные НН (curNights) и ADR броней (curAdr);
-  - количество номеров отеля (если есть в json или в data/hotels.json).
+Источники:
+1) Файлы PickUp в data/*.json (формат: month, daysInMonth, hotels[...]) — основной.
+   В них уже есть прогноз PickUp по каждому отелю: extraNights, extraRevenue,
+   forecastRevenue, forecastOccupancy — скрипт читает их напрямую.
+2) Файлы TravelLine в data/pickup/*.json (формат: hotelRows/byDate) —
+   факт прошлых месяцев; используются только для калибровки (флаг ниже).
 
-Что считает по каждому отелю, на каждый ОСТАВШИЙСЯ день месяца:
-  - прогноз добора НН = остаток ёмкости x вероятность добора.
-    Вероятность зависит от дней до заезда (кривая темпа бронирования),
-    типа дня (праздник / выходной / будний) и калибруется фактом прошлого
-    января (data/pickup/<LY>-<MM>.json), если файл найден: итоговая загрузка
-    месяца стремится к загрузке прошлого года.
-  - прогноз ADR добора: базовый ADR отеля по уже забронированным датам,
-    отдельно для праздников (1-8 января) и отдельно для будней после праздников,
-    с коэффициентом будни/выходные.
-
-Итоги по отелю: прогноз выручки = забронировано + добор,
-ADR = выручка / НН, загрузка = НН / ёмкость. Плюс итог по сети.
-
-Результат: data/pickup/<YYYY-MM>.forecast.json + таблица в консоль.
-Запуск: python scripts/forecast_pickup.py [путь_к_месячному_json]
-В GitHub Actions запускать шагом ПОСЛЕ "Fetch Pick Up" и ДО "Export Excel".
+Выход: <путь исходника>.forecast.json — рядом с исходником.
 """
 
 import calendar
 import json
-import math
+import os
 import sys
-from datetime import date, timedelta
-from pathlib import Path
+from datetime import date, datetime
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-PICKUP_DIR = BASE_DIR / "data" / "pickup"
-DATA_DIR = BASE_DIR / "data"
-HOTELS_FILE = BASE_DIR / "data" / "hotels.json"   # необязательно: {"Название отеля": {"rooms": 17}}
+DATA_DIRS = ["data", "data/pickup"]
 
-# --- Кривая темпа бронирования: сколько % финальной загрузки уже продано
-#     за N дней до заезда (упрощённая калибровка, при наличии факта прошлого
-#     года итоги выравниваются по нему автоматически) ---
-PACE_CURVE = [
-    (0, 0.97), (3, 0.90), (7, 0.82), (14, 0.68),
-    (21, 0.55), (31, 0.42), (60, 0.30), (120, 0.20),
-]
-
-# Коэффициенты вероятности добора по типу дня
+# --- Параметры резервной модели (когда у PickUp нет готового прогноза) ---
+FILL_RATE_FALLBACK = 0.55
 FILL_HOLIDAY, FILL_WEEKEND, FILL_WEEKDAY = 1.15, 1.05, 0.90
+ADR_WEEKEND = 1.05
+CALIBRATE_TO_LAST_YEAR = False  # True: дотянуть добор до загрузки прошлого января
 
-# Коэффициенты ADR добора относительно сезонного ADR отеля
-ADR_HOLIDAY, ADR_WEEKEND, ADR_WEEKDAY = 1.10, 1.05, 1.00
-
-# Нерабочие праздничные дни РФ по номерам дней в месяце
-HOLIDAYS = {1: {1, 2, 3, 4, 5, 6, 7, 8}, 2: {23}, 3: {8}, 5: {1, 9}, 6: {12}, 11: {4}}
-
-KEY_NN = ("curNights", "cur_nights", "nights")
-KEY_ADR = ("curAdr", "cur_adr", "adr")
-KEY_ROOMS = ("rooms", "roomCount", "roomsCount", "номеров")
-
-
-def num(x):
-    try:
-        v = float(x)
-        return v if math.isfinite(v) else 0.0
-    except (TypeError, ValueError):
-        return 0.0
-
-
-def pick(d, *keys):
-    for k in keys:
-        if k in d:
-            return d[k]
-    return None
-
-
-def pace(dta):
-    """Доля финальной загрузки, уже проданная за dta дней до заезда."""
-    for n, v in PACE_CURVE:
-        if dta <= n:
-            return v
-    return PACE_CURVE[-1][1]
-
-
-def day_type(d, month):
-    if d in HOLIDAYS.get(month, ()):
-        return "holiday"
-    return "weekend" if d.weekday() >= 5 else "weekday"
+PACE_CURVE = {1: 0.82, 2: 0.78, 3: 0.74, 5: 0.70, 7: 0.65, 10: 0.60,
+              14: 0.57, 21: 0.55, 30: 0.50, 60: 0.42, 90: 0.35, 120: 0.28}
+HOLIDAY_DAYS = {"01": set(range(1, 9))}
+SERVICE_KEYS = {"captions", "totals", "runTimes", "runs", "dates", "months",
+                "sheetName", "daysInMonth", "factDays", "remDays"}
 
 
 def load_json(path):
@@ -93,250 +38,242 @@ def load_json(path):
         return json.load(f)
 
 
-def find_rooms(hotel_entry, name, rooms_cfg):
-    if isinstance(hotel_entry, dict):
-        r = pick(hotel_entry, *KEY_ROOMS)
-        if r:
-            return int(num(r))
-        meta = hotel_entry.get("meta") or hotel_entry.get("info") or {}
-        if isinstance(meta, dict):
-            r = pick(meta, *KEY_ROOMS)
-            if r:
-                return int(num(r))
-    if rooms_cfg and name in rooms_cfg:
-        v = rooms_cfg[name]
-        if isinstance(v, dict):
-            v = pick(v, *KEY_ROOMS)
-        if v:
-            return int(num(v))
-    return None
+def month_of(data):
+    m = data.get("month") or ""
+    return m[:7] if len(m) >= 7 else ""
 
 
-def weighted_adr(rows_by_date, dates, month):
-    """Средневзвешенный ADR забронированных дат; отдельно праздники и сезон."""
-    hol_n = hol_r = sea_n = sea_r = 0.0
-    for d in dates:
-        row = rows_by_date.get(d.isoformat())
-        if not row:
-            continue
-        nn = num(pick(row, *KEY_NN))
-        if nn <= 0:
-            continue
-        adr = num(pick(row, *KEY_ADR))
-        if adr <= 0:
-            continue
-        rev = nn * adr
-        if day_type(d, month) == "holiday":
-            hol_n += nn
-            hol_r += rev
-        else:
-            sea_n += nn
-            sea_r += rev
-    base_holiday = hol_r / hol_n if hol_n else 0.0
-    base_season = sea_r / sea_n if sea_n else 0.0
-    return base_holiday, base_season
+def is_holiday(month_key, day):
+    return day in HOLIDAY_DAYS.get(month_key.split("-")[1], set())
 
 
-def ly_occupancy(path, month):
-    """Финальная загрузка прошлого года по отелям: {имя: доля}."""
-    try:
-        data = load_json(path)
-    except (OSError, ValueError):
-        return {}
-    hotels = data.get("hotelRows")
-    if hotels is None:
-        hotels = data.get("hotels", data)
+def pace(days_left):
+    for k in sorted(PACE_CURVE):
+        if days_left <= k:
+            return PACE_CURVE[k]
+    return PACE_CURVE[max(PACE_CURVE)] * 0.9
+
+
+def parse_pickup(data):
     out = {}
-    ndays = calendar.monthrange(month.year, month.month)[1]
-    if isinstance(hotels, list):
-        hotels = {h.get("name", str(i)): h for i, h in enumerate(hotels) if isinstance(h, dict)}
-    for name, h in hotels.items():
-        if not isinstance(h, dict):
+    for h in data.get("hotels") or []:
+        name = h.get("name")
+        if not name:
             continue
-        byd = h.get("byDate") or {}
-        total = sum(num(pick(row, *KEY_NN)) for row in byd.values() if isinstance(row, dict))
-        rooms = find_rooms(h, name, None)
-        if rooms and total > 0:
-            out[name] = min(total / (rooms * ndays), 1.0)
+        rooms = h.get("rooms") or 0
+        available = h.get("availableNights") or (rooms * (data.get("daysInMonth") or 0))
+        out[name] = {
+            "rooms": rooms,
+            "availableNights": float(available or 0),
+            "soldNights": float(h.get("soldNights") or h.get("futureNights") or 0),
+            "revenue": float(h.get("revenue") or h.get("futureRevenue") or 0),
+            "adr": float(h.get("adr") or 0),
+            "futureFreeNights": float(h.get("futureFreeNights") or 0),
+            "pickupAdr": float(h.get("pickupAdr") or 0),
+            "extraNights": float(h.get("extraNights") or 0),
+            "extraRevenue": float(h.get("extraRevenue") or 0),
+            "forecastRevenue": float(h.get("forecastRevenue") or 0),
+            "forecastOccupancy": float(h.get("forecastOccupancy") or 0),
+        }
     return out
 
 
-def forecast_month(month_file):
-    data = load_json(month_file)
-    month_key = data.get("month") or Path(month_file).stem
-    year, mm = int(month_key[:4]), int(month_key[5:7])
-    ndays = calendar.monthrange(year, mm)[1]
-    today = date.today()
-    dates = [date(year, mm, d) for d in range(1, ndays + 1)]
-
-    hotels = data.get("hotelRows")
-    if hotels is None:
-        hotels = data.get("hotels", data)
-    if isinstance(hotels, list):
-        hotels = {h.get("name", str(i)): h for i, h in enumerate(hotels) if isinstance(h, dict)}
-
-    rooms_cfg = {}
-    if HOTELS_FILE.exists():
-        try:
-            rooms_cfg = load_json(HOTELS_FILE)
-        except (OSError, ValueError):
-            pass
-
-    ly_file = PICKUP_DIR / f"{year - 1}-{mm:02d}.json"
-    if not ly_file.exists():
-        ly_file = DATA_DIR / f"{year - 1}-{mm:02d}.json"
-    ly = ly_occupancy(ly_file, date(year, mm, 1))
-    ly_avg = sum(ly.values()) / len(ly) if ly else None
-
-    out_hotels, warns = {}, []
-    net_booked_nn = net_booked_rev = net_fill_nn = net_fill_rev = net_avail = 0.0
-
-    for name, h in hotels.items():
-        if not isinstance(h, dict):
+def parse_hotelrows(data):
+    out = {}
+    for row in data.get("hotelRows") or []:
+        name = row.get("name")
+        if not name or name in SERVICE_KEYS:
             continue
-        byd = h.get("byDate") or {}
-        rooms = find_rooms(h, name, rooms_cfg)
-        if not rooms:
-            warns.append(f"{name}: нет числа номеров — отель пропущен (добавьте в data/hotels.json)")
-            continue
-        avail = rooms * ndays
-
-        booked_nn = booked_rev = 0.0
-        for d in dates:
-            row = byd.get(d.isoformat())
-            if not row:
-                continue
-            nn = min(num(pick(row, *KEY_NN)), rooms)
-            adr = num(pick(row, *KEY_ADR))
-            booked_nn += nn
-            if adr > 0:
-                booked_rev += nn * adr
-
-        base_holiday, base_season = weighted_adr(byd, dates, mm)
-        if base_season <= 0:
-            base_season = booked_rev / booked_nn if booked_nn else 0.0
-        if base_season <= 0:
-            warns.append(f"{name}: нет ADR броней — добор по сети не посчитан")
-            continue
-        if base_holiday <= 0:
-            base_holiday = base_season * ADR_HOLIDAY
-
-        booked_share = booked_nn / avail if avail else 0.0
-        weights, rem_total = [], 0.0
-        for d in dates:
-            if d < today:
-                weights.append((d, 0.0, 0))
-                continue
-            rem = max(0.0, rooms - (byd.get(d.isoformat(), {}).get(KEY_NN[0], 0) if isinstance(byd.get(d.isoformat()), dict) else 0))
-            rem = num(rem)
-            t = day_type(d, mm)
-            mult = {"holiday": FILL_HOLIDAY, "weekend": FILL_WEEKEND, "weekday": FILL_WEEKDAY}[t]
-            p = min(max(pace((d - today).days) * mult, 0.03), 0.95)
-            weights.append((d, p, rem))
-            rem_total += rem
-
-        if ly.get(name):
-            target = min(ly[name] * avail, avail * 0.98)
-            fill_total = max(0.0, target - booked_nn)
-        elif ly_avg:
-            target = min(ly_avg * avail, avail * 0.98)
-            fill_total = max(0.0, target - booked_nn)
-        else:
-            fill_total = None  # без факта прошлого года — по кривой темпа
-
-        fill_nn = fill_rev = 0.0
-        if rem_total > 0:
-            if fill_total is None:
-                for d, p, rem in weights:
-                    f = min(rem * p, rem)
-                    adr_d = base_holiday if day_type(d, mm) == "holiday" else (
-                        base_season * (ADR_WEEKEND if day_type(d, mm) == "weekend" else ADR_WEEKDAY))
-                    fill_nn += f
-                    fill_rev += f * adr_d
-            else:
-                w_sum = sum(p * r for _, p, r in weights)
-                if w_sum > 0:
-                    scale = fill_total / w_sum
-                    for d, p, rem in weights:
-                        f = min(rem * p * scale, rem)
-                        adr_d = base_holiday if day_type(d, mm) == "holiday" else (
-                            base_season * (ADR_WEEKEND if day_type(d, mm) == "weekend" else ADR_WEEKDAY))
-                        fill_nn += f
-                        fill_rev += f * adr_d
-
-        total_nn = booked_nn + fill_nn
-        total_rev = booked_rev + fill_rev
-        out_hotels[name] = {
-            "availableNights": avail,
-            "bookedNights": round(booked_nn),
-            "bookedRevenue": round(booked_rev),
-            "bookedAdr": round(booked_rev / booked_nn) if booked_nn else 0,
-            "bookedOccupancy": round(booked_share, 4),
-            "forecastFillNights": round(fill_nn),
-            "forecastFillRevenue": round(fill_rev),
-            "forecastRevenue": round(total_rev),
-            "forecastAdr": round(total_rev / total_nn) if total_nn else 0,
-            "forecastOccupancy": round(total_nn / avail, 4) if avail else 0,
+        by = row.get("byDate") or {}
+        out[name] = {
+            "soldNights": sum(float(d.get("curNights") or 0) for d in by.values()),
+            "revenue": sum(float(d.get("dayRev") or 0) for d in by.values()),
         }
-        net_booked_nn += booked_nn
-        net_booked_rev += booked_rev
-        net_fill_nn += fill_nn
-        net_fill_rev += fill_rev
-        net_avail += avail
+    return out
 
-    net_total_nn = net_booked_nn + net_fill_nn
-    result = {
-        "month": month_key,
-        "generated": date.today().isoformat(),
-        "hotels": out_hotels,
-        "network": {
-            "availableNights": round(net_avail),
-            "bookedNights": round(net_booked_nn),
-            "bookedRevenue": round(net_booked_rev),
-            "forecastFillNights": round(net_fill_nn),
-            "forecastFillRevenue": round(net_fill_rev),
-            "forecastRevenue": round(net_booked_rev + net_fill_rev),
-            "forecastAdr": round((net_booked_rev + net_fill_rev) / net_total_nn) if net_total_nn else 0,
-            "forecastOccupancy": round(net_total_nn / net_avail, 4) if net_avail else 0,
-        },
-        "warnings": warns,
+
+def fact_last_year(month_key):
+    past_key = str(int(month_key[:4]) - 1) + month_key[4:]
+    for d in DATA_DIRS:
+        p = os.path.join(d, past_key + ".json")
+        if os.path.isfile(p):
+            data = load_json(p)
+            if isinstance(data.get("hotelRows"), list):
+                return parse_hotelrows(data), p
+    return None, None
+
+
+def model_forecast(name, h, month_key, days_in_month, warnings):
+    today = date.today()
+    available = h["availableNights"]
+    booked_n, booked_r = h["soldNights"], h["revenue"]
+    adr_base = h.get("adr") or h.get("pickupAdr") or 0
+    if adr_base <= 0:
+        warnings.append(f"{name}: нет ADR ни в бронях, ни в PickUp — добор не посчитан")
+
+    extra_n, extra_r = 0.0, 0.0
+    if adr_base > 0:
+        per_day_avail = available / days_in_month
+        per_day_booked = booked_n / days_in_month
+        for d in range(1, days_in_month + 1):
+            day_iso = f"{month_key}-{d:02d}"
+            try:
+                dd = datetime.strptime(day_iso, "%Y-%m-%d").date()
+            except ValueError:
+                continue
+            if dd < today:
+                continue
+            free = max(0.0, per_day_avail - per_day_booked)
+            if free <= 0:
+                continue
+            if is_holiday(month_key, d):
+                k = FILL_HOLIDAY
+            elif dd.weekday() >= 5:
+                k = FILL_WEEKEND
+            else:
+                k = FILL_WEEKDAY
+            sell = free * pace((dd - today).days) * k
+            day_adr = adr_base * (ADR_WEEKEND if dd.weekday() >= 5 and not is_holiday(month_key, d) else 1.0)
+            extra_n += sell
+            extra_r += sell * day_adr
+
+    if CALIBRATE_TO_LAST_YEAR:
+        past, _ = fact_last_year(month_key)
+        if past and name in past:
+            rooms = h.get("rooms") or 0
+            past_avail = rooms * days_in_month
+            if past_avail > 0:
+                target = (past[name]["soldNights"] / past_avail) * available
+                extra_n = max(0.0, target - booked_n)
+                extra_r = extra_n * (h.get("pickupAdr") or adr_base)
+
+    fill_n = booked_n + extra_n
+    fill_r = booked_r + extra_r
+    return {
+        "availableNights": available,
+        "bookedNights": booked_n,
+        "bookedRevenue": booked_r,
+        "forecastExtraNights": round(extra_n, 1),
+        "forecastExtraRevenue": round(extra_r, 1),
+        "forecastFillNights": round(fill_n, 1),
+        "forecastFillRevenue": round(fill_r, 1),
+        "forecastRevenue": round(fill_r, 1),
+        "forecastAdr": round(fill_r / fill_n, 1) if fill_n else 0.0,
+        "forecastOccupancy": round(fill_n / available, 4) if available else 0.0,
+        "source": "model",
     }
 
-    out_path = month_file.replace(".json", ".forecast.json")
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(result, f, ensure_ascii=False, indent=2)
 
-    print(f"Прогноз {month_key} -> {out_path}")
-    if ly:
-        print(f"Калибровка по факту {year - 1}-{mm:02d}: отелей {len(ly)}")
-    for w in warns:
-        print("ПРЕДУПРЕЖДЕНИЕ:", w)
-    hdr = f"{'Объект':32} {'НН прод':>8} {'Добор':>7} {'Выручка':>12} {'ADR':>6} {'Загр.':>6}"
-    print(hdr)
-    print("-" * len(hdr))
-    for name, r in out_hotels.items():
-        print(f"{name[:32]:32} {r['bookedNights']:>8} {r['forecastFillNights']:>7} "
-              f"{r['forecastRevenue']:>12,} {r['forecastAdr']:>6} {r['forecastOccupancy'] * 100:>5.0f}%")
-    n = result["network"]
-    print("-" * len(hdr))
-    print(f"{'ИТОГО по сети':32} {n['bookedNights']:>8} {n['forecastFillNights']:>7} "
-          f"{n['forecastRevenue']:>12,} {n['forecastAdr']:>6} {n['forecastOccupancy'] * 100:>5.0f}%")
-    return result
+def pickup_forecast(h):
+    fr = h["forecastRevenue"]
+    if fr <= 0:
+        return None
+    fill_n = h["soldNights"] + h["extraNights"]
+    if fill_n <= 0 and h["forecastOccupancy"]:
+        fill_n = h["forecastOccupancy"] * h["availableNights"]
+    adr = fr / fill_n if fill_n else 0.0
+    occ = h["forecastOccupancy"] or (fill_n / h["availableNights"] if h["availableNights"] else 0.0)
+    return {
+        "availableNights": h["availableNights"],
+        "bookedNights": h["soldNights"],
+        "bookedRevenue": h["revenue"],
+        "forecastExtraNights": round(h["extraNights"], 1),
+        "forecastExtraRevenue": round(h["extraRevenue"], 1),
+        "forecastFillNights": round(fill_n, 1),
+        "forecastFillRevenue": round(fr, 1),
+        "forecastRevenue": round(fr, 1),
+        "forecastAdr": round(adr, 1),
+        "forecastOccupancy": round(occ, 4),
+        "source": "pickup",
+    }
+
+
+def main():
+    today = date.today()
+    cur_month = today.strftime("%Y-%m")
+    made = []
+
+    for directory in DATA_DIRS:
+        if not os.path.isdir(directory):
+            continue
+        for fname in sorted(os.listdir(directory)):
+            if not fname.endswith(".json") or fname.endswith(".forecast.json") \
+               or fname in ("hotels.json", "index.json", "pickup_history.json"):
+                continue
+            path = os.path.join(directory, fname)
+            try:
+                data = load_json(path)
+            except Exception as e:
+                print(f"Пропуск {path}: не читается ({e})")
+                continue
+            mkey = month_of(data)
+            if not mkey:
+                continue
+            if mkey < cur_month:
+                print(f"Прошедший месяц {mkey} ({path}) — пропущен (фактура)")
+                continue
+
+            days_in_month = data.get("daysInMonth") or calendar.monthrange(
+                int(mkey[:4]), int(mkey[5:7]))[1]
+
+            if isinstance(data.get("hotels"), list):
+                fmt, hotels = "pickup", parse_pickup(data)
+            else:
+                print(f"{path}: формат не PickUp — пропуск (фактура для калибровки)")
+                continue
+
+            warnings = []
+            result = {"month": mkey, "generated": today.isoformat(),
+                      "hotels": {}, "warnings": warnings}
+
+            for name, h in hotels.items():
+                fc = pickup_forecast(h)
+                if fc is None:
+                    fc = model_forecast(name, h, mkey, days_in_month, warnings)
+                result["hotels"][name] = fc
+
+            net_avail = sum(x["availableNights"] for x in result["hotels"].values())
+            net_booked_n = sum(x["bookedNights"] for x in result["hotels"].values())
+            net_booked_r = sum(x["bookedRevenue"] for x in result["hotels"].values())
+            net_fill_n = sum(x["forecastFillNights"] for x in result["hotels"].values())
+            net_fill_r = sum(x["forecastRevenue"] for x in result["hotels"].values())
+            result["network"] = {
+                "availableNights": round(net_avail, 1),
+                "bookedNights": round(net_booked_n, 1),
+                "bookedRevenue": round(net_booked_r, 1),
+                "forecastFillNights": round(net_fill_n, 1),
+                "forecastRevenue": round(net_fill_r, 1),
+                "forecastAdr": round(net_fill_r / net_fill_n, 1) if net_fill_n else 0.0,
+                "forecastOccupancy": round(net_fill_n / net_avail, 4) if net_avail else 0.0,
+            }
+
+            out_path = path.replace(".json", ".forecast.json")
+            with open(out_path, "w", encoding="utf-8") as f:
+                json.dump(result, f, ensure_ascii=False, indent=2)
+            made.append((mkey, out_path))
+
+            print(f"\nПрогноз {mkey} -> {out_path}")
+            for w in warnings:
+                print(f"ПРЕДУПРЕЖЕНИЕ: {w}")
+            print(f"{'Объект':<34}{'НН прод':>9}{'Добор':>8}{'Выручка':>13}{'ADR':>9}{'Загр.':>7}")
+            print("-" * 80)
+            for name, x in result["hotels"].items():
+                print(f"{name:<34}{x['bookedNights']:>9.0f}{x['forecastExtraNights']:>8.0f}"
+                      f"{x['forecastRevenue']:>13.0f}{x['forecastAdr']:>9.0f}"
+                      f"{x['forecastOccupancy']*100:>6.0f}%")
+            n = result["network"]
+            print("-" * 80)
+            print(f"{'ИТОГО по сети':<34}{n['bookedNights']:>9.0f}"
+                  f"{n['forecastFillNights']-n['bookedNights']:>8.0f}"
+                  f"{n['forecastRevenue']:>13.0f}{n['forecastAdr']:>9.0f}"
+                  f"{n['forecastOccupancy']*100:>6.0f}%")
+            src = [x["source"] for x in result["hotels"].values()]
+            print(f"источник прогноза: PickUp {src.count('pickup')} / модель {src.count('model')}")
+
+    if not made:
+        print("Будущих месяцев для прогноза не найдено.")
+    return 0
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        target = sys.argv[1]
-    else:
-        today = date.today()
-        cands = sorted(set(PICKUP_DIR.glob("20??-??.json")) | set(DATA_DIR.glob("20??-??.json")))
-        cands = [c for c in cands if not c.name.endswith(".forecast.json")]
-        if not cands:
-            sys.exit("Не найден месячный json ни в data/, ни в data/pickup/")
-        cur_key = f"{today.year}-{today.month:02d}"
-        nxt_y, nxt_m = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
-        nxt_key = f"{nxt_y}-{nxt_m:02d}"
-        target = next((str(c) for c in cands if c.stem == nxt_key), None) \
-            or next((str(c) for c in cands if c.stem == cur_key), None) \
-            or str(cands[-1])
-    forecast_month(target)
+    sys.exit(main())
