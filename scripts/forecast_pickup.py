@@ -34,6 +34,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PICKUP_DIR = BASE_DIR / "data" / "pickup"
+DATA_DIR = BASE_DIR / "data"
 HOTELS_FILE = BASE_DIR / "data" / "hotels.json"   # необязательно: {"Название отеля": {"rooms": 17}}
 
 # --- Кривая темпа бронирования: сколько % финальной загрузки уже продано
@@ -142,7 +143,9 @@ def ly_occupancy(path, month):
         data = load_json(path)
     except (OSError, ValueError):
         return {}
-    hotels = data.get("hotels", data)
+    hotels = data.get("hotelRows")
+    if hotels is None:
+        hotels = data.get("hotels", data)
     out = {}
     ndays = calendar.monthrange(month.year, month.month)[1]
     if isinstance(hotels, list):
@@ -166,7 +169,9 @@ def forecast_month(month_file):
     today = date.today()
     dates = [date(year, mm, d) for d in range(1, ndays + 1)]
 
-    hotels = data.get("hotels", data)
+    hotels = data.get("hotelRows")
+    if hotels is None:
+        hotels = data.get("hotels", data)
     if isinstance(hotels, list):
         hotels = {h.get("name", str(i)): h for i, h in enumerate(hotels) if isinstance(h, dict)}
 
@@ -177,7 +182,10 @@ def forecast_month(month_file):
         except (OSError, ValueError):
             pass
 
-    ly = ly_occupancy(PICKUP_DIR / f"{year - 1}-{mm:02d}.json", date(year, mm, 1))
+    ly_file = PICKUP_DIR / f"{year - 1}-{mm:02d}.json"
+    if not ly_file.exists():
+        ly_file = DATA_DIR / f"{year - 1}-{mm:02d}.json"
+    ly = ly_occupancy(ly_file, date(year, mm, 1))
     ly_avg = sum(ly.values()) / len(ly) if ly else None
 
     out_hotels, warns = {}, []
@@ -321,10 +329,10 @@ if __name__ == "__main__":
         target = sys.argv[1]
     else:
         today = date.today()
-        cands = sorted(PICKUP_DIR.glob("20??-??.json"))
+        cands = sorted(set(PICKUP_DIR.glob("20??-??.json")) | set(DATA_DIR.glob("20??-??.json")))
         cands = [c for c in cands if not c.name.endswith(".forecast.json")]
         if not cands:
-            sys.exit("Не найден месячный json в data/pickup/")
+            sys.exit("Не найден месячный json ни в data/, ни в data/pickup/")
         cur_key = f"{today.year}-{today.month:02d}"
         nxt_y, nxt_m = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
         nxt_key = f"{nxt_y}-{nxt_m:02d}"
