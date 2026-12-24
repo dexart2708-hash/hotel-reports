@@ -36,7 +36,8 @@ jobs:
         run: python scripts/fetch_pickup.py
       - name: Install dependencies
         run: pip install requests openpyxl
-
+      - name: Forecast
+        run: python scripts/forecast_pickup.py
       - name: Export Excel
         run: |
              python scripts/export_excel.py
