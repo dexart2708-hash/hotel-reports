@@ -1,0 +1,21 @@
+{
+  "month": "2026-12",
+  "generated": "2026-12-24",
+  "hotels": {},
+  "network": {
+    "availableNights": 0,
+    "bookedNights": 0,
+    "bookedRevenue": 0,
+    "forecastFillNights": 0,
+    "forecastFillRevenue": 0,
+    "forecastRevenue": 0,
+    "forecastAdr": 0,
+    "forecastOccupancy": 0
+  },
+  "warnings": [
+    "captions: нет числа номеров — отель пропущен (добавьте в data/hotels.json)",
+    "totals: нет числа номеров — отель пропущен (добавьте в data/hotels.json)",
+    "runTimes: нет числа номеров — отель пропущен (добавьте в data/hotels.json)",
+    "runs: нет числа номеров — отель пропущен (добавьте в data/hotels.json)"
+  ]
+}
