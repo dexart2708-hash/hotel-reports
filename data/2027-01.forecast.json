@@ -60,10 +60,10 @@
     },
     "Номера на Пирогова": {
       "source": "PickUp",
-      "forecastNights": 257.5,
-      "forecastRevenue": 1415199.4,
-      "forecastAdr": 5495.1,
-      "forecastOccupancy": 0.6391
+      "forecastNights": 260.8,
+      "forecastRevenue": 1458487.3,
+      "forecastAdr": 5592.1,
+      "forecastOccupancy": 0.6472
     },
     "Номера у Эрмитажа": {
       "source": "PickUp",
@@ -81,10 +81,10 @@
     },
     "Номера на Балтийской": {
       "source": "PickUp",
-      "forecastNights": 1456.0,
-      "forecastRevenue": 3025397.1,
-      "forecastAdr": 2077.9,
-      "forecastOccupancy": 0.9032
+      "forecastNights": 1456.5,
+      "forecastRevenue": 3025235.4,
+      "forecastAdr": 2077.0,
+      "forecastOccupancy": 0.9035
     },
     "Номера на Благодатной": {
       "source": "PickUp",
@@ -95,10 +95,10 @@
     },
     "Трауберг": {
       "source": "PickUp",
-      "forecastNights": 544.1,
-      "forecastRevenue": 2055256.7,
-      "forecastAdr": 3777.5,
-      "forecastOccupancy": 0.675
+      "forecastNights": 524.4,
+      "forecastRevenue": 1947818.9,
+      "forecastAdr": 3714.1,
+      "forecastOccupancy": 0.6507
     },
     "Golden Hotel": {
       "source": "PickUp",
@@ -109,10 +109,10 @@
     },
     "Номера на Фонтанке": {
       "source": "PickUp",
-      "forecastNights": 196.1,
-      "forecastRevenue": 704503.5,
-      "forecastAdr": 3592.3,
-      "forecastOccupancy": 0.4218
+      "forecastNights": 202.7,
+      "forecastRevenue": 729933.6,
+      "forecastAdr": 3601.8,
+      "forecastOccupancy": 0.4358
     },
     "Номера в Гатчине": {
       "source": "PickUp",
@@ -144,10 +144,10 @@
     },
     "Номера в Пушкине": {
       "source": "PickUp",
-      "forecastNights": 456.7,
-      "forecastRevenue": 1251718.1,
-      "forecastAdr": 2740.8,
-      "forecastOccupancy": 0.4752
+      "forecastNights": 463.2,
+      "forecastRevenue": 1275705.7,
+      "forecastAdr": 2753.9,
+      "forecastOccupancy": 0.482
     },
     "Номера в Петергофе": {
       "source": "PickUp",
@@ -158,10 +158,10 @@
     },
     "Номера у Невы": {
       "source": "PickUp",
-      "forecastNights": 1557.5,
-      "forecastRevenue": 4143609.1,
-      "forecastAdr": 2660.5,
-      "forecastOccupancy": 0.4785
+      "forecastNights": 1570.6,
+      "forecastRevenue": 4206897.9,
+      "forecastAdr": 2678.6,
+      "forecastOccupancy": 0.4825
     },
     "Номера на Репина": {
       "source": "PickUp",
@@ -200,17 +200,17 @@
     },
     "Номера на Рыбинской": {
       "source": "PickUp",
-      "forecastNights": 767.8,
-      "forecastRevenue": 2046017.7,
-      "forecastAdr": 2664.7,
-      "forecastOccupancy": 0.4345
+      "forecastNights": 762.9,
+      "forecastRevenue": 2014434.5,
+      "forecastAdr": 2640.4,
+      "forecastOccupancy": 0.4318
     },
     "Номера у Никольских рядов": {
       "source": "PickUp",
-      "forecastNights": 726.8,
-      "forecastRevenue": 2091502.7,
-      "forecastAdr": 2877.6,
-      "forecastOccupancy": 0.5719
+      "forecastNights": 720.3,
+      "forecastRevenue": 2060624.9,
+      "forecastAdr": 2860.8,
+      "forecastOccupancy": 0.5667
     },
     "Номера у Елагина острова": {
       "source": "PickUp",
@@ -221,9 +221,9 @@
     }
   },
   "network": {
-    "forecastNights": 15897.2,
-    "forecastRevenue": 56032904.1,
-    "forecastAdr": 3524.7,
+    "forecastNights": 15896.1,
+    "forecastRevenue": 56018838.0,
+    "forecastAdr": 3524.1,
     "forecastOccupancy": 0.5398
   },
   "warnings": []

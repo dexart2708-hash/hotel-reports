@@ -110,9 +110,9 @@
           "nextAdr": 4466.0,
           "afterNights": 3.0,
           "hasPrev": true,
-          "dayNights": 22.0,
-          "dayRev": 41581.72,
-          "dayAdr": 1890.0
+          "dayNights": 21.0,
+          "dayRev": 40202.72,
+          "dayAdr": 1914.0
         }
       }
     },
@@ -1576,9 +1576,9 @@
       "nextAdr": 3757.0,
       "afterNights": 15.0,
       "periodDays": 1,
-      "dayNights": 642.0,
-      "dayRev": 1191675.62,
-      "dayAdr": 1856.0
+      "dayNights": 641.0,
+      "dayRev": 1190296.62,
+      "dayAdr": 1857.0
     }
   },
   "runTimes": {
