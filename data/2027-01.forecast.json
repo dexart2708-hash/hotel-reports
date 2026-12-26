@@ -1,139 +1,139 @@
 {
   "month": "2027-01",
-  "generated": "2026-12-25",
+  "generated": "2026-12-26",
   "hotels": {
     "Бутик отель Номера": {
       "source": "PickUp",
-      "forecastNights": 1352.8,
-      "forecastRevenue": 7635053.2,
-      "forecastAdr": 5643.8,
-      "forecastOccupancy": 0.5978
+      "forecastNights": 1344.6,
+      "forecastRevenue": 7376890.3,
+      "forecastAdr": 5486.4,
+      "forecastOccupancy": 0.5942
     },
     "Номера на Невском 111": {
       "source": "PickUp",
-      "forecastNights": 684.8,
-      "forecastRevenue": 2680406.3,
-      "forecastAdr": 3914.2,
-      "forecastOccupancy": 0.5137
+      "forecastNights": 622.5,
+      "forecastRevenue": 2698688.0,
+      "forecastAdr": 4335.1,
+      "forecastOccupancy": 0.467
     },
     "Номера на Садовой": {
       "source": "PickUp",
-      "forecastNights": 734.7,
-      "forecastRevenue": 2770842.6,
-      "forecastAdr": 3771.6,
-      "forecastOccupancy": 0.5511
+      "forecastNights": 767.4,
+      "forecastRevenue": 2777500.4,
+      "forecastAdr": 3619.5,
+      "forecastOccupancy": 0.5757
     },
     "Номера на Гончарной": {
       "source": "PickUp",
-      "forecastNights": 748.9,
-      "forecastRevenue": 2848219.4,
-      "forecastAdr": 3803.3,
-      "forecastOccupancy": 0.493
+      "forecastNights": 694.0,
+      "forecastRevenue": 2594582.1,
+      "forecastAdr": 3738.7,
+      "forecastOccupancy": 0.4569
     },
     "Апартаменты Брискорн": {
       "source": "PickUp",
-      "forecastNights": 219.9,
-      "forecastRevenue": 711570.8,
-      "forecastAdr": 3235.6,
-      "forecastOccupancy": 0.8868
+      "forecastNights": 220.2,
+      "forecastRevenue": 718849.5,
+      "forecastAdr": 3264.8,
+      "forecastOccupancy": 0.8878
     },
     "Номера на Жуковского": {
       "source": "PickUp",
-      "forecastNights": 129.2,
-      "forecastRevenue": 481493.2,
-      "forecastAdr": 3727.5,
-      "forecastOccupancy": 0.5953
+      "forecastNights": 124.3,
+      "forecastRevenue": 446420.7,
+      "forecastAdr": 3592.7,
+      "forecastOccupancy": 0.5726
     },
     "Апартаменты Селект": {
       "source": "PickUp",
-      "forecastNights": 416.9,
-      "forecastRevenue": 2405120.2,
-      "forecastAdr": 5768.9,
-      "forecastOccupancy": 0.5604
+      "forecastNights": 357.9,
+      "forecastRevenue": 2194133.0,
+      "forecastAdr": 6130.4,
+      "forecastOccupancy": 0.4811
     },
     "Номера на Площади Восстания": {
       "source": "PickUp",
-      "forecastNights": 275.2,
-      "forecastRevenue": 800886.8,
-      "forecastAdr": 2909.9,
-      "forecastOccupancy": 0.5223
+      "forecastNights": 278.5,
+      "forecastRevenue": 866512.1,
+      "forecastAdr": 3111.3,
+      "forecastOccupancy": 0.5285
     },
     "Номера на Пирогова": {
       "source": "PickUp",
-      "forecastNights": 260.8,
-      "forecastRevenue": 1458487.3,
-      "forecastAdr": 5592.1,
-      "forecastOccupancy": 0.6472
+      "forecastNights": 231.3,
+      "forecastRevenue": 1275374.3,
+      "forecastAdr": 5513.5,
+      "forecastOccupancy": 0.574
     },
     "Номера у Эрмитажа": {
       "source": "PickUp",
-      "forecastNights": 206.8,
-      "forecastRevenue": 1112971.7,
-      "forecastAdr": 5381.4,
-      "forecastOccupancy": 0.6671
+      "forecastNights": 198.6,
+      "forecastRevenue": 1068180.9,
+      "forecastAdr": 5378.1,
+      "forecastOccupancy": 0.6407
     },
     "Номера на Сенной": {
       "source": "PickUp",
-      "forecastNights": 455.1,
-      "forecastRevenue": 1895519.4,
-      "forecastAdr": 4165.2,
-      "forecastOccupancy": 0.6117
+      "forecastNights": 456.7,
+      "forecastRevenue": 1890940.5,
+      "forecastAdr": 4140.6,
+      "forecastOccupancy": 0.6138
     },
     "Номера на Балтийской": {
       "source": "PickUp",
-      "forecastNights": 1456.5,
-      "forecastRevenue": 3025235.4,
-      "forecastAdr": 2077.0,
-      "forecastOccupancy": 0.9035
+      "forecastNights": 1459.1,
+      "forecastRevenue": 3032275.3,
+      "forecastAdr": 2078.2,
+      "forecastOccupancy": 0.9052
     },
     "Номера на Благодатной": {
       "source": "PickUp",
-      "forecastNights": 220.7,
-      "forecastRevenue": 687719.0,
-      "forecastAdr": 3116.6,
-      "forecastOccupancy": 0.6471
+      "forecastNights": 241.9,
+      "forecastRevenue": 765007.5,
+      "forecastAdr": 3161.9,
+      "forecastOccupancy": 0.7095
     },
     "Трауберг": {
       "source": "PickUp",
-      "forecastNights": 524.4,
-      "forecastRevenue": 1947818.9,
-      "forecastAdr": 3714.1,
-      "forecastOccupancy": 0.6507
+      "forecastNights": 485.9,
+      "forecastRevenue": 1780274.2,
+      "forecastAdr": 3663.8,
+      "forecastOccupancy": 0.6029
     },
     "Golden Hotel": {
       "source": "PickUp",
-      "forecastNights": 465.2,
-      "forecastRevenue": 1715664.6,
-      "forecastAdr": 3688.0,
-      "forecastOccupancy": 0.5175
+      "forecastNights": 466.0,
+      "forecastRevenue": 1611993.4,
+      "forecastAdr": 3459.1,
+      "forecastOccupancy": 0.5184
     },
     "Номера на Фонтанке": {
       "source": "PickUp",
-      "forecastNights": 202.7,
-      "forecastRevenue": 729933.6,
-      "forecastAdr": 3601.8,
-      "forecastOccupancy": 0.4358
+      "forecastNights": 187.1,
+      "forecastRevenue": 669355.2,
+      "forecastAdr": 3577.3,
+      "forecastOccupancy": 0.4024
     },
     "Номера в Гатчине": {
       "source": "PickUp",
-      "forecastNights": 195.4,
-      "forecastRevenue": 567407.9,
-      "forecastAdr": 2904.1,
-      "forecastOccupancy": 0.3151
+      "forecastNights": 197.8,
+      "forecastRevenue": 579516.3,
+      "forecastAdr": 2929.4,
+      "forecastOccupancy": 0.3191
     },
     "Номера у Морского вокзала": {
       "source": "PickUp",
-      "forecastNights": 58.0,
-      "forecastRevenue": 167235.3,
-      "forecastAdr": 2881.1,
-      "forecastOccupancy": 0.3121
+      "forecastNights": 58.9,
+      "forecastRevenue": 170963.7,
+      "forecastAdr": 2904.6,
+      "forecastOccupancy": 0.3165
     },
     "Номера в Твери": {
       "source": "PickUp",
-      "forecastNights": 125.0,
-      "forecastRevenue": 558857.8,
-      "forecastAdr": 4470.0,
-      "forecastOccupancy": 0.3666
+      "forecastNights": 132.4,
+      "forecastRevenue": 584991.2,
+      "forecastAdr": 4419.3,
+      "forecastOccupancy": 0.3882
     },
     "Номера в Стрельне": {
       "source": "PickUp",
@@ -144,87 +144,87 @@
     },
     "Номера в Пушкине": {
       "source": "PickUp",
-      "forecastNights": 463.2,
-      "forecastRevenue": 1275705.7,
-      "forecastAdr": 2753.9,
-      "forecastOccupancy": 0.482
+      "forecastNights": 444.4,
+      "forecastRevenue": 895222.8,
+      "forecastAdr": 2014.4,
+      "forecastOccupancy": 0.4624
     },
     "Номера в Петергофе": {
       "source": "PickUp",
-      "forecastNights": 211.0,
-      "forecastRevenue": 466105.3,
-      "forecastAdr": 2209.2,
-      "forecastOccupancy": 0.6187
+      "forecastNights": 233.9,
+      "forecastRevenue": 542041.8,
+      "forecastAdr": 2317.6,
+      "forecastOccupancy": 0.6859
     },
     "Номера у Невы": {
       "source": "PickUp",
-      "forecastNights": 1570.6,
-      "forecastRevenue": 4206897.9,
-      "forecastAdr": 2678.6,
-      "forecastOccupancy": 0.4825
+      "forecastNights": 1596.0,
+      "forecastRevenue": 3872883.6,
+      "forecastAdr": 2426.7,
+      "forecastOccupancy": 0.4903
     },
     "Номера на Репина": {
       "source": "PickUp",
-      "forecastNights": 702.9,
-      "forecastRevenue": 2391052.2,
-      "forecastAdr": 3401.9,
-      "forecastOccupancy": 0.5038
+      "forecastNights": 747.8,
+      "forecastRevenue": 2239223.1,
+      "forecastAdr": 2994.2,
+      "forecastOccupancy": 0.5361
     },
     "Номера на Кременчугской": {
       "source": "PickUp",
-      "forecastNights": 102.1,
-      "forecastRevenue": 458047.0,
-      "forecastAdr": 4484.3,
-      "forecastOccupancy": 0.3661
+      "forecastNights": 110.3,
+      "forecastRevenue": 485066.6,
+      "forecastAdr": 4396.9,
+      "forecastOccupancy": 0.3954
     },
     "Номера на Литейном": {
       "source": "PickUp",
-      "forecastNights": 324.4,
-      "forecastRevenue": 836905.4,
-      "forecastAdr": 2579.9,
-      "forecastOccupancy": 0.872
+      "forecastNights": 317.0,
+      "forecastRevenue": 811125.2,
+      "forecastAdr": 2558.6,
+      "forecastOccupancy": 0.8522
     },
     "Номера на Спортивной": {
       "source": "PickUp",
-      "forecastNights": 219.1,
-      "forecastRevenue": 699623.5,
-      "forecastAdr": 3192.8,
-      "forecastOccupancy": 0.6426
+      "forecastNights": 203.6,
+      "forecastRevenue": 607543.8,
+      "forecastAdr": 2984.4,
+      "forecastOccupancy": 0.597
     },
     "Номера на канале Грибоедова": {
       "source": "PickUp",
-      "forecastNights": 910.0,
-      "forecastRevenue": 4173934.1,
-      "forecastAdr": 4586.9,
-      "forecastOccupancy": 0.515
+      "forecastNights": 903.4,
+      "forecastRevenue": 3754811.6,
+      "forecastAdr": 4156.4,
+      "forecastOccupancy": 0.5113
     },
     "Номера на Рыбинской": {
       "source": "PickUp",
-      "forecastNights": 762.9,
-      "forecastRevenue": 2014434.5,
-      "forecastAdr": 2640.4,
-      "forecastOccupancy": 0.4318
+      "forecastNights": 761.3,
+      "forecastRevenue": 2005949.6,
+      "forecastAdr": 2634.9,
+      "forecastOccupancy": 0.4308
     },
     "Номера у Никольских рядов": {
       "source": "PickUp",
-      "forecastNights": 720.3,
-      "forecastRevenue": 2060624.9,
-      "forecastAdr": 2860.8,
-      "forecastOccupancy": 0.5667
+      "forecastNights": 663.7,
+      "forecastRevenue": 1823164.0,
+      "forecastAdr": 2746.8,
+      "forecastOccupancy": 0.5222
     },
     "Номера у Елагина острова": {
       "source": "PickUp",
-      "forecastNights": 923.0,
-      "forecastRevenue": 2651599.2,
-      "forecastAdr": 2873.0,
-      "forecastOccupancy": 0.4078
+      "forecastNights": 976.9,
+      "forecastRevenue": 2769011.4,
+      "forecastAdr": 2834.4,
+      "forecastOccupancy": 0.4317
     }
   },
   "network": {
-    "forecastNights": 15896.1,
-    "forecastRevenue": 56018838.0,
-    "forecastAdr": 3524.1,
-    "forecastOccupancy": 0.5398
+    "forecastNights": 15737.0,
+    "forecastRevenue": 53491957.0,
+    "forecastAdr": 3399.1,
+    "forecastOccupancy": 0.5344
   },
   "warnings": []
 }
