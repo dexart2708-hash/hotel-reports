@@ -11,7 +11,8 @@
     "2026-12-23",
     "2026-12-24",
     "2026-12-25",
-    "2026-12-26"
+    "2026-12-26",
+    "2026-12-27"
   ],
   "captions": {
     "2026-12-21": "21 декабря",
@@ -19,7 +20,8 @@
     "2026-12-23": "23 декабрь",
     "2026-12-24": "24 декабрь",
     "2026-12-25": "25 декабрь",
-    "2026-12-26": "26 декабрь"
+    "2026-12-26": "26 декабрь",
+    "2026-12-27": "27 декабрь"
   },
   "hotelRows": [
     {
@@ -90,6 +92,14 @@
           "dayNights": 61.0,
           "dayRev": 178361.79,
           "dayAdr": 2924.0
+        },
+        "2026-12-27": {
+          "curNights": 30.0,
+          "curAdr": 2334.0,
+          "nextNights": 9.0,
+          "nextAdr": 5756.0,
+          "afterNights": 11.0,
+          "hasPrev": true
         }
       }
     },
@@ -161,6 +171,14 @@
           "dayNights": 35.0,
           "dayRev": 75862.06,
           "dayAdr": 2167.0
+        },
+        "2026-12-27": {
+          "curNights": 12.0,
+          "curAdr": 1070.0,
+          "nextNights": 10.0,
+          "nextAdr": 4399.0,
+          "afterNights": 2.0,
+          "hasPrev": true
         }
       }
     },
@@ -232,6 +250,14 @@
           "dayNights": 36.0,
           "dayRev": 71348.61,
           "dayAdr": 1982.0
+        },
+        "2026-12-27": {
+          "curNights": 9.0,
+          "curAdr": 2261.0,
+          "nextNights": 45.0,
+          "nextAdr": 4157.0,
+          "afterNights": 6.0,
+          "hasPrev": true
         }
       }
     },
@@ -303,6 +329,14 @@
           "dayNights": 40.0,
           "dayRev": 66755.11,
           "dayAdr": 1669.0
+        },
+        "2026-12-27": {
+          "curNights": 18.0,
+          "curAdr": 1319.0,
+          "nextNights": -1.0,
+          "nextAdr": 4110.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -374,6 +408,14 @@
           "dayNights": 7.0,
           "dayRev": 19013.68,
           "dayAdr": 2716.0
+        },
+        "2026-12-27": {
+          "curNights": 1.0,
+          "curAdr": 1682.0,
+          "nextNights": 2.0,
+          "nextAdr": 4007.0,
+          "afterNights": 4.0,
+          "hasPrev": true
         }
       }
     },
@@ -445,6 +487,14 @@
           "dayNights": 5.0,
           "dayRev": 9240.39,
           "dayAdr": 1848.0
+        },
+        "2026-12-27": {
+          "curNights": 4.0,
+          "curAdr": 1522.0,
+          "nextNights": 0.0,
+          "nextAdr": 4645.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -516,6 +566,14 @@
           "dayNights": 25.0,
           "dayRev": 80683.62,
           "dayAdr": 3227.0
+        },
+        "2026-12-27": {
+          "curNights": 5.0,
+          "curAdr": 3420.0,
+          "nextNights": 2.0,
+          "nextAdr": 6157.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -587,6 +645,14 @@
           "dayNights": 17.0,
           "dayRev": 37495.25,
           "dayAdr": 2206.0
+        },
+        "2026-12-27": {
+          "curNights": 10.0,
+          "curAdr": 1489.0,
+          "nextNights": 0.0,
+          "nextAdr": 3674.0,
+          "afterNights": 1.0,
+          "hasPrev": true
         }
       }
     },
@@ -658,6 +724,14 @@
           "dayNights": 12.0,
           "dayRev": 29753.87,
           "dayAdr": 2479.0
+        },
+        "2026-12-27": {
+          "curNights": 8.0,
+          "curAdr": 1634.0,
+          "nextNights": 0.0,
+          "nextAdr": 5749.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -728,6 +802,14 @@
           "dayNights": 4.0,
           "dayRev": 8138.48,
           "dayAdr": 2035.0
+        },
+        "2026-12-27": {
+          "curNights": 4.0,
+          "curAdr": 1247.0,
+          "nextNights": 5.0,
+          "nextAdr": 5245.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -799,6 +881,14 @@
           "dayNights": 19.0,
           "dayRev": 46204.73,
           "dayAdr": 2432.0
+        },
+        "2026-12-27": {
+          "curNights": -1.0,
+          "curAdr": 6775.0,
+          "nextNights": 4.0,
+          "nextAdr": 4101.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -870,6 +960,14 @@
           "dayNights": 46.0,
           "dayRev": 77305.86,
           "dayAdr": 1681.0
+        },
+        "2026-12-27": {
+          "curNights": 3.0,
+          "curAdr": 2594.0,
+          "nextNights": -2.0,
+          "nextAdr": 2090.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -941,6 +1039,14 @@
           "dayNights": 11.0,
           "dayRev": 24939.51,
           "dayAdr": 2267.0
+        },
+        "2026-12-27": {
+          "curNights": -1.0,
+          "curAdr": 6692.0,
+          "nextNights": 1.0,
+          "nextAdr": 3247.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1012,6 +1118,14 @@
           "dayNights": 26.0,
           "dayRev": 107742.05,
           "dayAdr": 4144.0
+        },
+        "2026-12-27": {
+          "curNights": 13.0,
+          "curAdr": 2386.0,
+          "nextNights": 2.0,
+          "nextAdr": 3917.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1083,6 +1197,14 @@
           "dayNights": 29.0,
           "dayRev": 74523.82,
           "dayAdr": 2570.0
+        },
+        "2026-12-27": {
+          "curNights": 4.0,
+          "curAdr": 2163.0,
+          "nextNights": 1.0,
+          "nextAdr": 4524.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1154,6 +1276,14 @@
           "dayNights": 7.0,
           "dayRev": 10938.19,
           "dayAdr": 1563.0
+        },
+        "2026-12-27": {
+          "curNights": 11.0,
+          "curAdr": 2423.0,
+          "nextNights": 11.0,
+          "nextAdr": 3575.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1225,6 +1355,14 @@
           "dayNights": 14.0,
           "dayRev": 28038.6,
           "dayAdr": 2003.0
+        },
+        "2026-12-27": {
+          "curNights": 4.0,
+          "curAdr": 2268.0,
+          "nextNights": 0.0,
+          "nextAdr": 3230.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1296,6 +1434,14 @@
           "dayNights": 5.0,
           "dayRev": 12941.63,
           "dayAdr": 2588.0
+        },
+        "2026-12-27": {
+          "curNights": 1.0,
+          "curAdr": 1497.0,
+          "nextNights": -3.0,
+          "nextAdr": 3243.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1367,6 +1513,14 @@
           "dayNights": 5.0,
           "dayRev": 14000.2,
           "dayAdr": 2800.0
+        },
+        "2026-12-27": {
+          "curNights": 5.0,
+          "curAdr": 1722.0,
+          "nextNights": 5.0,
+          "nextAdr": 4799.0,
+          "afterNights": 10.0,
+          "hasPrev": true
         }
       }
     },
@@ -1438,6 +1592,14 @@
           "dayNights": 14.0,
           "dayRev": 28208.1,
           "dayAdr": 2015.0
+        },
+        "2026-12-27": {
+          "curNights": 14.0,
+          "curAdr": 1935.0,
+          "nextNights": 0.0,
+          "nextAdr": 2467.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1509,6 +1671,14 @@
           "dayNights": 15.0,
           "dayRev": 32594.81,
           "dayAdr": 2173.0
+        },
+        "2026-12-27": {
+          "curNights": 6.0,
+          "curAdr": 1321.0,
+          "nextNights": 8.0,
+          "nextAdr": 2914.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1580,6 +1750,14 @@
           "dayNights": 11.0,
           "dayRev": 27579.73,
           "dayAdr": 2507.0
+        },
+        "2026-12-27": {
+          "curNights": 6.0,
+          "curAdr": 2952.0,
+          "nextNights": 5.0,
+          "nextAdr": 2618.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1651,6 +1829,14 @@
           "dayNights": 101.0,
           "dayRev": 147272.57,
           "dayAdr": 1458.0
+        },
+        "2026-12-27": {
+          "curNights": 39.0,
+          "curAdr": 1276.0,
+          "nextNights": 14.0,
+          "nextAdr": 2804.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1722,6 +1908,14 @@
           "dayNights": 26.0,
           "dayRev": 53919.01,
           "dayAdr": 2074.0
+        },
+        "2026-12-27": {
+          "curNights": 13.0,
+          "curAdr": 2073.0,
+          "nextNights": 2.0,
+          "nextAdr": 3712.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1793,6 +1987,14 @@
           "dayNights": 8.0,
           "dayRev": 16256.8,
           "dayAdr": 2032.0
+        },
+        "2026-12-27": {
+          "curNights": 1.0,
+          "curAdr": -3330.0,
+          "nextNights": 0.0,
+          "nextAdr": 4598.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1864,6 +2066,14 @@
           "dayNights": 6.0,
           "dayRev": 11803.84,
           "dayAdr": 1967.0
+        },
+        "2026-12-27": {
+          "curNights": 0.0,
+          "curAdr": 0,
+          "nextNights": 0.0,
+          "nextAdr": 2995.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -1935,6 +2145,14 @@
           "dayNights": 8.0,
           "dayRev": 13801.1,
           "dayAdr": 1725.0
+        },
+        "2026-12-27": {
+          "curNights": 3.0,
+          "curAdr": 975.0,
+          "nextNights": 0.0,
+          "nextAdr": 3400.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     },
@@ -2006,6 +2224,14 @@
           "dayNights": 51.0,
           "dayRev": 102947.79,
           "dayAdr": 2019.0
+        },
+        "2026-12-27": {
+          "curNights": 3.0,
+          "curAdr": -10137.0,
+          "nextNights": 1.0,
+          "nextAdr": 4814.0,
+          "afterNights": 3.0,
+          "hasPrev": true
         }
       }
     },
@@ -2077,6 +2303,14 @@
           "dayNights": 47.0,
           "dayRev": 64757.98,
           "dayAdr": 1378.0
+        },
+        "2026-12-27": {
+          "curNights": 15.0,
+          "curAdr": 1376.0,
+          "nextNights": -34.0,
+          "nextAdr": 2839.0,
+          "afterNights": 7.0,
+          "hasPrev": true
         }
       }
     },
@@ -2148,6 +2382,14 @@
           "dayNights": 37.0,
           "dayRev": 54947.06,
           "dayAdr": 1485.0
+        },
+        "2026-12-27": {
+          "curNights": 21.0,
+          "curAdr": 1755.0,
+          "nextNights": 5.0,
+          "nextAdr": 3252.0,
+          "afterNights": 0,
+          "hasPrev": true
         }
       }
     },
@@ -2219,6 +2461,14 @@
           "dayNights": 38.0,
           "dayRev": 51614.89,
           "dayAdr": 1358.0
+        },
+        "2026-12-27": {
+          "curNights": 19.0,
+          "curAdr": 1376.0,
+          "nextNights": 38.0,
+          "nextAdr": 3255.0,
+          "afterNights": 0.0,
+          "hasPrev": true
         }
       }
     }
@@ -2287,6 +2537,14 @@
       "dayNights": 766.0,
       "dayRev": 1578991.13,
       "dayAdr": 2061.0
+    },
+    "2026-12-27": {
+      "curNights": 280.0,
+      "curAdr": 1593.0,
+      "nextNights": 130.0,
+      "nextAdr": 3732.0,
+      "afterNights": 44.0,
+      "periodDays": 1
     }
   },
   "runTimes": {
@@ -2299,6 +2557,7 @@
     "2026-12-24": "06:02",
     "2026-12-25": "06:02",
     "2026-12-26": "06:02",
-    "2026-12-27": "06:02"
+    "2026-12-27": "06:02",
+    "2026-12-28": "06:02"
   }
 }
