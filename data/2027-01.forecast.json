@@ -3,228 +3,325 @@
   "generated": "2026-12-28",
   "hotels": {
     "Бутик отель Номера": {
-      "nights": 1271.6,
-      "extraNights": 517.6,
-      "revenue": 7007320.0,
-      "adr": 5511.0,
-      "occupancy": 0.5619
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 1284.6685714285713,
+      "forecastFillRevenue": 7043692.032976521,
+      "forecastRevenue": 7043692.032976521,
+      "forecastAdr": 5482.886551154455,
+      "forecastOccupancy": 0.5676838583422763
     },
     "Номера на Невском 111": {
-      "nights": 653.6,
-      "extraNights": 226.6,
-      "revenue": 2484266.0,
-      "adr": 3801.0,
-      "occupancy": 0.4903
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 653.5985714285714,
+      "forecastFillRevenue": 2484265.770682145,
+      "forecastRevenue": 2484265.770682145,
+      "forecastAdr": 3800.904529598774,
+      "forecastOccupancy": 0.4903215089486657
     },
     "Номера на Садовой": {
-      "nights": 843.4,
-      "extraNights": 346.4,
-      "revenue": 2872759.0,
-      "adr": 3406.0,
-      "occupancy": 0.6327
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 843.3728571428571,
+      "forecastFillRevenue": 2872759.3881294853,
+      "forecastRevenue": 2872759.3881294853,
+      "forecastAdr": 3406.2744180097257,
+      "forecastOccupancy": 0.6326878148108456
     },
     "Номера на Гончарной": {
-      "nights": 725.0,
-      "extraNights": 325.0,
-      "revenue": 2409175.0,
-      "adr": 3323.0,
-      "occupancy": 0.4773
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 685.7178571428572,
+      "forecastFillRevenue": 2070364.3038660702,
+      "forecastRevenue": 2070364.3038660702,
+      "forecastAdr": 3019.2655511299404,
+      "forecastOccupancy": 0.45142716072604155
     },
     "Апартаменты Брискорн": {
-      "nights": 178.0,
-      "extraNights": 34.0,
-      "revenue": 713226.0,
-      "adr": 4007.0,
-      "occupancy": 0.7177
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 177.98714285714286,
+      "forecastFillRevenue": 713226.4573131943,
+      "forecastRevenue": 713226.4573131943,
+      "forecastAdr": 4007.179652777777,
+      "forecastOccupancy": 0.7176900921658986
     },
     "Номера на Жуковского": {
-      "nights": 108.7,
-      "extraNights": 45.7,
-      "revenue": 364017.0,
-      "adr": 3349.0,
-      "occupancy": 0.5009
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 108.695,
+      "forecastFillRevenue": 364016.8221428571,
+      "forecastRevenue": 364016.8221428571,
+      "forecastAdr": 3348.974857563431,
+      "forecastOccupancy": 0.5008986175115208
     },
     "Апартаменты Селект": {
-      "nights": 333.3,
-      "extraNights": 117.3,
-      "revenue": 2053708.0,
-      "adr": 6161.0,
-      "occupancy": 0.448
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 356.2528571428571,
+      "forecastFillRevenue": 2197309.136681808,
+      "forecastRevenue": 2197309.136681808,
+      "forecastAdr": 6167.835829596417,
+      "forecastOccupancy": 0.478834485407066
     },
     "Номера на Площади Восстания": {
-      "nights": 237.7,
-      "extraNights": 65.7,
-      "revenue": 883950.0,
-      "adr": 3719.0,
-      "occupancy": 0.451
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 237.675,
+      "forecastFillRevenue": 883950.3516302325,
+      "forecastRevenue": 883950.3516302325,
+      "forecastAdr": 3719.1557868106975,
+      "forecastOccupancy": 0.4509962049335864
     },
     "Номера на Пирогова": {
-      "nights": 199.4,
-      "extraNights": 73.4,
-      "revenue": 1146123.0,
-      "adr": 5749.0,
-      "occupancy": 0.4947
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 199.3657142857143,
+      "forecastFillRevenue": 1146123.2384725625,
+      "forecastRevenue": 1146123.2384725625,
+      "forecastAdr": 5748.8482539682545,
+      "forecastOccupancy": 0.4947040056717476
     },
     "Номера у Эрмитажа": {
-      "nights": 202.7,
-      "extraNights": 87.7,
-      "revenue": 1051624.0,
-      "adr": 5188.0,
-      "occupancy": 0.6538
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 202.69,
+      "forecastFillRevenue": 1051624.141093913,
+      "forecastRevenue": 1051624.141093913,
+      "forecastAdr": 5188.337565217391,
+      "forecastOccupancy": 0.6538387096774193
     },
     "Номера на Сенной": {
-      "nights": 423.1,
-      "extraNights": 115.1,
-      "revenue": 1426165.0,
-      "adr": 3371.0,
-      "occupancy": 0.5686
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 423.07,
+      "forecastFillRevenue": 1426164.6179571482,
+      "forecastRevenue": 1426164.6179571482,
+      "forecastAdr": 3370.9897131849298,
+      "forecastOccupancy": 0.5686424731182795
     },
     "Номера на Балтийской": {
-      "nights": 1458.1,
-      "extraNights": 438.1,
-      "revenue": 2956390.0,
-      "adr": 2028.0,
-      "occupancy": 0.9045
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 1458.08,
+      "forecastFillRevenue": 2956390.4096585377,
+      "forecastRevenue": 2956390.4096585377,
+      "forecastAdr": 2027.5913596363284,
+      "forecastOccupancy": 0.904516129032258
     },
     "Номера на Благодатной": {
-      "nights": 230.5,
-      "extraNights": 97.5,
-      "revenue": 748255.0,
-      "adr": 3247.0,
-      "occupancy": 0.6759
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 230.4685714285714,
+      "forecastFillRevenue": 748254.9809168633,
+      "forecastRevenue": 748254.9809168633,
+      "forecastAdr": 3246.668195488721,
+      "forecastOccupancy": 0.6758609132802681
     },
     "Трауберг": {
-      "nights": 493.3,
-      "extraNights": 122.3,
-      "revenue": 1804230.0,
-      "adr": 3658.0,
-      "occupancy": 0.612
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 493.25857142857143,
+      "forecastFillRevenue": 1804230.1132773159,
+      "forecastRevenue": 1804230.1132773159,
+      "forecastAdr": 3657.7775182941464,
+      "forecastOccupancy": 0.6119833392414038
     },
     "Golden Hotel": {
-      "nights": 482.4,
-      "extraNights": 245.4,
-      "revenue": 1695528.0,
-      "adr": 3515.0,
-      "occupancy": 0.5366
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 482.36285714285714,
+      "forecastFillRevenue": 1695527.8553577121,
+      "forecastRevenue": 1695527.8553577121,
+      "forecastAdr": 3515.0464639850215,
+      "forecastOccupancy": 0.5365549022723661
     },
     "Номера на Фонтанке": {
-      "nights": 211.6,
-      "extraNights": 81.6,
-      "revenue": 704539.0,
-      "adr": 3329.0,
-      "occupancy": 0.4551
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 211.63785714285714,
+      "forecastFillRevenue": 704538.9272205405,
+      "forecastRevenue": 704538.9272205405,
+      "forecastAdr": 3328.9834660581137,
+      "forecastOccupancy": 0.4551351766513057
     },
     "Номера в Гатчине": {
-      "nights": 286.9,
-      "extraNights": 141.9,
-      "revenue": 513694.0,
-      "adr": 1790.0,
-      "occupancy": 0.4628
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 300.0392857142857,
+      "forecastFillRevenue": 605721.6144230762,
+      "forecastRevenue": 605721.6144230762,
+      "forecastAdr": 2018.8076804044865,
+      "forecastOccupancy": 0.483934331797235
     },
     "Номера у Морского вокзала": {
-      "nights": 56.4,
-      "extraNights": 29.4,
-      "revenue": 163901.0,
-      "adr": 2905.0,
-      "occupancy": 0.3033
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 56.415000000000006,
+      "forecastFillRevenue": 163900.5232844445,
+      "forecastRevenue": 163900.5232844445,
+      "forecastAdr": 2905.264970033581,
+      "forecastOccupancy": 0.30330645161290326
     },
     "Номера в Твери": {
-      "nights": 164.3,
-      "extraNights": 73.3,
-      "revenue": 762579.0,
-      "adr": 4642.0,
-      "occupancy": 0.4818
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 164.2864285714286,
+      "forecastFillRevenue": 762578.5624603897,
+      "forecastRevenue": 762578.5624603897,
+      "forecastAdr": 4641.762372531187,
+      "forecastOccupancy": 0.4817783829074152
     },
     "Номера в Стрельне": {
-      "nights": 227.4,
-      "extraNights": 140.4,
-      "revenue": 484938.0,
-      "adr": 2133.0,
-      "occupancy": 0.4315
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 227.38857142857142,
+      "forecastFillRevenue": 484937.64996190486,
+      "forecastRevenue": 484937.64996190486,
+      "forecastAdr": 2132.638623459738,
+      "forecastOccupancy": 0.4314773651396042
     },
     "Номера в Пушкине": {
-      "nights": 461.6,
-      "extraNights": 155.6,
-      "revenue": 1250612.0,
-      "adr": 2709.0,
-      "occupancy": 0.4803
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 461.58500000000004,
+      "forecastFillRevenue": 1250612.27554915,
+      "forecastRevenue": 1250612.27554915,
+      "forecastAdr": 2709.3867338608275,
+      "forecastOccupancy": 0.4803173777315297
     },
     "Номера в Петергофе": {
-      "nights": 246.1,
-      "extraNights": 139.1,
-      "revenue": 582872.0,
-      "adr": 2368.0,
-      "occupancy": 0.7218
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 246.14642857142857,
+      "forecastFillRevenue": 582871.6656071427,
+      "forecastRevenue": 582871.6656071427,
+      "forecastAdr": 2367.987498295149,
+      "forecastOccupancy": 0.7218370339338082
     },
     "Номера у Невы": {
-      "nights": 1624.5,
-      "extraNights": 635.5,
-      "revenue": 4133990.0,
-      "adr": 2545.0,
-      "occupancy": 0.4991
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 1624.5014285714287,
+      "forecastFillRevenue": 4133989.6384000275,
+      "forecastRevenue": 4133989.6384000275,
+      "forecastAdr": 2544.7743939723214,
+      "forecastOccupancy": 0.49907877989905647
     },
     "Номера на Репина": {
-      "nights": 702.8,
-      "extraNights": 277.8,
-      "revenue": 2330290.0,
-      "adr": 3316.0,
-      "occupancy": 0.5038
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 702.7642857142857,
+      "forecastFillRevenue": 2330289.6378857116,
+      "forecastRevenue": 2330289.6378857116,
+      "forecastAdr": 3315.890811834893,
+      "forecastOccupancy": 0.503773681515617
     },
     "Номера на Кременчугской": {
-      "nights": 123.4,
-      "extraNights": 53.4,
-      "revenue": 329062.0,
-      "adr": 2666.0,
-      "occupancy": 0.4423
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 123.41214285714287,
+      "forecastFillRevenue": 329061.81569761893,
+      "forecastRevenue": 329061.81569761893,
+      "forecastAdr": 2666.3649789999045,
+      "forecastOccupancy": 0.44233742959549416
     },
     "Номера на Литейном": {
-      "nights": 272.8,
-      "extraNights": 70.8,
-      "revenue": 795614.0,
-      "adr": 2917.0,
-      "occupancy": 0.7333
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 272.7757142857143,
+      "forecastFillRevenue": 795614.3742758931,
+      "forecastRevenue": 795614.3742758931,
+      "forecastAdr": 2916.734638049707,
+      "forecastOccupancy": 0.733268049155146
     },
     "Номера на Спортивной": {
-      "nights": 188.0,
-      "extraNights": 83.0,
-      "revenue": 568913.0,
-      "adr": 3026.0,
-      "occupancy": 0.5513
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 187.98571428571427,
+      "forecastFillRevenue": 568913.314321428,
+      "forecastRevenue": 568913.314321428,
+      "forecastAdr": 3026.364617562122,
+      "forecastOccupancy": 0.5512777545035609
     },
     "Номера на канале Грибоедова": {
-      "nights": 889.3,
-      "extraNights": 410.3,
-      "revenue": 3901841.0,
-      "adr": 4387.0,
-      "occupancy": 0.5033
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 889.33,
+      "forecastFillRevenue": 3901840.576711423,
+      "forecastRevenue": 3901840.576711423,
+      "forecastAdr": 4387.393404823208,
+      "forecastOccupancy": 0.503299377475948
     },
     "Номера на Рыбинской": {
-      "nights": 742.5,
-      "extraNights": 232.5,
-      "revenue": 1975461.0,
-      "adr": 2660.0,
-      "occupancy": 0.4202
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 742.5450000000001,
+      "forecastFillRevenue": 1975460.633007526,
+      "forecastRevenue": 1975460.633007526,
+      "forecastAdr": 2660.3918052205936,
+      "forecastOccupancy": 0.4202292020373515
     },
     "Номера у Никольских рядов": {
-      "nights": 682.5,
-      "extraNights": 314.5,
-      "revenue": 2098434.0,
-      "adr": 3075.0,
-      "occupancy": 0.537
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 672.7078571428572,
+      "forecastFillRevenue": 2027902.9366398484,
+      "forecastRevenue": 2027902.9366398484,
+      "forecastAdr": 3014.537313794449,
+      "forecastOccupancy": 0.5292744745419805
     },
     "Номера у Елагина острова": {
-      "nights": 1310.8,
-      "extraNights": 909.8,
-      "revenue": 3461878.0,
-      "adr": 2641.0,
-      "occupancy": 0.5792
+      "availableNights": null,
+      "bookedNights": null,
+      "bookedRevenue": null,
+      "forecastFillNights": 1389.3257142857142,
+      "forecastFillRevenue": 3547154.4630434215,
+      "forecastRevenue": 3547154.4630434215,
+      "forecastAdr": 2553.148211805105,
+      "forecastOccupancy": 0.6139309387033647
     }
   },
   "network": {
-    "nights": 16031.6,
-    "revenue": 53675353.0,
-    "adr": 3348.0,
-    "occupancy": 0.5444
+    "availableNights": 29450.0,
+    "bookedNights": null,
+    "bookedRevenue": null,
+    "forecastFillNights": 16110.11,
+    "forecastFillRevenue": 53623288.22864591,
+    "forecastRevenue": 53623288.22864591,
+    "forecastAdr": 3328.5488571242477,
+    "forecastOccupancy": 0.54703259762309
   },
   "warnings": []
 }
