@@ -42,9 +42,25 @@
     .container { max-width: 100%; padding: 10px 12px 30px; }
     .meta { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 8px; font-size: 11px; }
 
+    .date-bar {
+      display: flex; gap: 4px; align-items: center; flex-wrap: wrap;
+      margin-bottom: 8px; padding: 6px 8px;
+      background: #131720; border: 1px solid var(--border); border-radius: 8px;
+    }
+    .date-bar .bar-label { color: var(--muted); font-size: 11px; margin-right: 4px; }
+    .date-btn {
+      padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-l);
+      background: #1a202c; color: var(--text); font-size: 11px; cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .date-btn:hover { background: var(--bg-hover); border-color: var(--gold); }
+    .date-btn.active {
+      background: rgba(212,160,23,.18); border-color: var(--gold); color: var(--gold-b); font-weight: 700;
+    }
+
     .table-wrap {
       background: #131720; border: 1px solid var(--border); border-radius: 8px;
-      overflow: auto; max-height: calc(100vh - 110px);
+      overflow: auto; max-height: calc(100vh - 150px);
       scrollbar-width: thin; scrollbar-color: var(--border-l) transparent;
     }
     table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 10.5px; }
@@ -101,6 +117,7 @@
     <div id="metaInfo">Загрузка...</div>
     <div id="updatedInfo"></div>
   </div>
+  <div class="date-bar" id="dateBar"></div>
   <div class="table-wrap" id="pickupWrap">
     <table id="pickupTable">
       <thead id="thead"></thead>
@@ -111,7 +128,10 @@
 
 <script>
   const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  const WEEKDAY_LETTER = {0:'вс',1:'пн',2:'вт',3:'ср',4:'чт',5:'пт',6:'сб'};
   let currentData = null;
+  let selectedDate = null;   // iso выбранного дня или null — все дни
+  let viewMode = 'all';      // 'all' | 'day' | 'week'
 
   function fmtNum(v){ return Number(v||0).toLocaleString('ru-RU',{maximumFractionDigits:0}); }
   function fmtSigned(v){ const n=Number(v||0); return n>0 ? '+'+fmtNum(n) : fmtNum(n); }
@@ -146,17 +166,59 @@
     const url = force ? `./data/pickup/${m}.json?t=${Date.now()}` : `./data/pickup/${m}.json`;
     const resp = await fetch(url, force ? { cache: 'no-store' } : {});
     currentData = await resp.json();
+    selectedDate = null;
+    viewMode = 'all';
+    render();
+  }
+
+  function visibleDates() {
+    const dates = currentData.dates || [];
+    if (viewMode === 'day' && selectedDate) return dates.filter(d => d === selectedDate);
+    if (viewMode === 'week') return dates.slice(-7);
+    return dates;
+  }
+
+  function renderDateBar() {
+    const dates = currentData.dates || [];
+    const bar = document.getElementById('dateBar');
+    if (!dates.length) { bar.innerHTML = ''; return; }
+    let html = `<span class="bar-label">День:</span>`;
+    html += `<button class="date-btn ${viewMode==='all'?'active':''}" onclick="setView('all')">Все дни</button>`;
+    html += `<button class="date-btn ${viewMode==='week'?'active':''}" onclick="setView('week')">Последние 7</button>`;
+    dates.forEach(iso => {
+      const wd = WEEKDAY_LETTER[new Date(iso + 'T00:00:00').getDay()];
+      const act = (viewMode === 'day' && selectedDate === iso) ? ' active' : '';
+      html += `<button class="date-btn${act}" onclick="setView('day','${iso}')">${shortDate(iso)} <span style="opacity:.55">${wd}</span></button>`;
+    });
+    bar.innerHTML = html;
+  }
+
+  function setView(mode, iso) {
+    viewMode = mode;
+    selectedDate = iso || null;
     render();
   }
 
   function render() {
     const d = currentData;
-    const dates = d.dates || [];
+    const dates = visibleDates();
     const [curM, nextM, afterM] = d.months;
 
+    const totalDates = (d.dates || []).length;
+    let viewLabel;
+    if (viewMode === 'day' && selectedDate) {
+      const cap = (d.captions && d.captions[selectedDate]) || shortDate(selectedDate);
+      viewLabel = ` • День: <b>${cap}</b>`;
+    } else if (viewMode === 'week') {
+      viewLabel = ' • Последние 7 дней';
+    } else {
+      viewLabel = '';
+    }
     document.getElementById('metaInfo').innerHTML =
-      `Месяц отчёта: <b>${prettyMonth(d.month)}</b> • Дат в таблице: <b>${dates.length}</b>`;
+      `Месяц отчёта: <b>${prettyMonth(d.month)}</b> • Дат в таблице: <b>${dates.length}</b> из ${totalDates}${viewLabel}`;
     document.getElementById('updatedInfo').textContent = 'Обновлено: ' + new Date().toLocaleString('ru-RU');
+
+    renderDateBar();
 
     const cCur = shortMonth(curM), cNext = shortMonth(nextM), cAfter = shortMonth(afterM);
 
